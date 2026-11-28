@@ -2,7 +2,7 @@ AC_PREREQ([2.71])
 
 AC_INIT(
   [libevtx],
-  [20261102],
+  [20261128],
   [https://github.com/libyal/libevtx/issues])
 
 AC_CONFIG_SRCDIR(
