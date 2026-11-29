@@ -1883,11 +1883,22 @@ int export_handle_export_record_event_message(
 
 				goto on_error;
 			}
-			fprintf(
-			 export_handle->notify_stream,
-			 "%" PRIs_SYSTEM "",
-			 value_string );
+			if( export_handle_print_string(
+			     export_handle,
+			     value_string,
+			     value_string_size - 1,
+			     error ) != 1 )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_PRINT_FAILED,
+				 "%s: unable to print string: %d.",
+				 function,
+				 value_string_index );
 
+				goto on_error;
+			}
 			memory_free(
 			 value_string );
 
@@ -1899,10 +1910,14 @@ int export_handle_export_record_event_message(
 	}
 	if( message_string != NULL )
 	{
+		if( parameter_filename_size > 0 )
+		{
+			parameter_filename_size -= 1;
+		}
 		if( export_handle_print_message(
 		     export_handle,
 		     parameter_filename,
-		     parameter_filename_size - 1,
+		     parameter_filename_size,
 		     message_string,
 		     record,
 		     error ) != 1 )
@@ -2713,6 +2728,119 @@ on_error:
 	return( -1 );
 }
 
+/* Prints a string
+ * Returns 1 if successful or -1 on error
+ */
+int export_handle_print_string(
+     export_handle_t *export_handle,
+     const system_character_t *string,
+     size_t string_length,
+     libcerror_error_t **error )
+{
+	system_character_t output_buffer[ 256 ];
+
+	static char *function      = "export_handle_print_string";
+	size_t output_buffer_index = 0;
+	size_t string_index        = 0;
+
+	if( export_handle == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid export handle.",
+		 function );
+
+		return( -1 );
+	}
+	if( string == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid string.",
+		 function );
+
+		return( -1 );
+	}
+	if( string_length > (size_t) SSIZE_MAX )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
+		 "%s: invalid string length value exceeds maximum.",
+		 function );
+
+		return( -1 );
+	}
+	/* Ignore a string that only contains a single new line character
+	 */
+	if( ( string_length >= 1 )
+	 && ( string[ 0 ] == (system_character_t) '\n' )
+	 && ( ( string_length == 1 )
+	   || ( string[ 1 ] == 0 ) ) )
+	{
+		return( 1 );
+	}
+	while( string_index < string_length )
+	{
+		if( string[ string_index ] == 0 )
+		{
+			break;
+		}
+		if( string[ string_index ] == (system_character_t) '\r' )
+		{
+			/* Ignore \r characters */
+		}
+		else
+		{
+			output_buffer[ output_buffer_index ] = string[ string_index ];
+
+			output_buffer_index += 1;
+
+			if( output_buffer_index == 254 )
+			{
+#if defined( HAVE_WIDE_SYSTEM_CHARACTER )
+				if( ( output_buffer[ output_buffer_index - 1 ] >= 0xd800 )
+				 && ( output_buffer[ output_buffer_index - 1 ] <= 0xdbff )
+				 && ( ( string_index + 1 ) < string_length )
+				 && ( string[ string_index + 1 ] >= 0xdc00 )
+				 && ( string[ string_index + 1 ] <= 0xdfff ) )
+				{
+					string_index += 1;
+
+					output_buffer[ output_buffer_index ] = string[ string_index ];
+
+					output_buffer_index += 1;
+				}
+#endif
+				output_buffer[ output_buffer_index ] = 0;
+
+				fprintf(
+				 export_handle->notify_stream,
+				 "%" PRIs_SYSTEM "",
+				 output_buffer );
+
+				output_buffer_index = 0;
+			}
+		}
+		string_index += 1;
+	}
+	if( output_buffer_index > 0 )
+	{
+		output_buffer[ output_buffer_index ] = 0;
+
+		fprintf(
+		 export_handle->notify_stream,
+		 "%" PRIs_SYSTEM "",
+		 output_buffer );
+	}
+	return( 1 );
+}
+
 /* Prints the message
  * Returns 1 if successful or -1 on error
  */
@@ -2835,6 +2963,11 @@ int export_handle_print_message(
 			 function );
 
 			goto on_error;
+		}
+		if( ( string_index >= string_length )
+		 || ( string[ string_index ] == 0 ) )
+		{
+			break;
 		}
 		if( ( ( string_length - string_index ) >= 2 )
 		 && ( string[ string_index ] == (system_character_t) '%' ) )
@@ -3006,22 +3139,25 @@ int export_handle_print_message(
 			{
 				do
 				{
+					last_character = string[ string_index++ ];
+
 					fprintf(
 					 export_handle->notify_stream,
 					 "%" PRIc_SYSTEM "",
-					 string[ string_index++ ] );
+					 last_character );
 
 					specifier_length--;
 				}
 				while( specifier_length > 0 );
-
-				last_character = string[ string_index ];
 			}
 		}
 	}
-	fprintf(
-	 export_handle->notify_stream,
-	 "\n" );
+	if( last_character != (system_character_t) '\n' )
+	{
+		fprintf(
+		 export_handle->notify_stream,
+		 "\n" );
+	}
 
 	memory_free(
 	 string );
@@ -3291,141 +3427,163 @@ int export_handle_print_value_string(
 
 			return( -1 );
 		}
-		if( ( ( string_length - string_index ) >= 2 )
-		 && ( string[ string_index ] == (system_character_t) '%' )
-		 && ( string[ string_index + 1 ] == (system_character_t) '0' ) )
+		if( ( string_index >= string_length )
+		 || ( string[ string_index ] == 0 ) )
 		{
 			break;
 		}
-		if( ( ( string_length - string_index ) >= 3 )
-		 && ( string[ string_index ] == (system_character_t) '%' )
-		 && ( string[ string_index + 1 ] == (system_character_t) '%' ) )
+		if( ( ( string_length - string_index ) >= 2 )
+		 && ( string[ string_index ] == (system_character_t) '%' ) )
 		{
-			if( ( string[ string_index + 2 ] < (system_character_t) '0' )
-			 || ( string[ string_index + 2 ] > (system_character_t) '9' ) )
+			if( string[ string_index + 1 ] == (system_character_t) '0' )
 			{
-				/* Replace:
-				 *  %% = %
-				 */
-				safe_last_character = string[ string_index + 1 ];
-
-				fprintf(
-				 export_handle->notify_stream,
-				 "%c",
-				 safe_last_character );
-
-				string_index += 2;
-
-				continue;
+				break;
 			}
-			parameter_identifier = (uint64_t) ( string[ string_index + 2 ] - '0' );
-
-			specifier_index  = string_index + 3;
-			specifier_length = 3;
-
-			while( specifier_index < string_length )
+			if( string[ string_index + 1 ] == (system_character_t) '%' )
 			{
-				if( ( string[ specifier_index ] < (system_character_t) '0' )
-				 || ( string[ specifier_index ] > (system_character_t) '9' ) )
+				if( ( ( string_length - string_index ) < 3 )
+				 || ( string[ string_index + 2 ] < (system_character_t) '0' )
+				 || ( string[ string_index + 2 ] > (system_character_t) '9' ) )
 				{
-					break;
+					/* Replace:
+					 *  %% = %
+					 */
+					safe_last_character = string[ string_index + 1 ];
+
+					fprintf(
+					 export_handle->notify_stream,
+					 "%c",
+					 safe_last_character );
+
+					string_index += 2;
+
+					continue;
 				}
-				character_value = (uint64_t) ( string[ specifier_index++ ] - '0' );
+				parameter_identifier = (uint64_t) ( string[ string_index + 2 ] - '0' );
 
-				specifier_length += 1;
+				specifier_index  = string_index + 3;
+				specifier_length = 3;
 
-				if( parameter_identifier > ( ( (uint64_t) UINT32_MAX - character_value ) / 10 ) )
+				while( specifier_index < string_length )
 				{
-					libcerror_error_set(
-					 error,
-					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-					 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
-					 "%s: invalid parameter message identifier value out of bounds.",
-					 function );
+					if( ( string[ specifier_index ] < (system_character_t) '0' )
+					 || ( string[ specifier_index ] > (system_character_t) '9' ) )
+					{
+						break;
+					}
+					character_value = (uint64_t) ( string[ specifier_index++ ] - '0' );
 
-					return( -1 );
+					specifier_length += 1;
+
+					if( parameter_identifier > ( ( (uint64_t) UINT32_MAX - character_value ) / 10 ) )
+					{
+						libcerror_error_set(
+						 error,
+						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+						 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+						 "%s: invalid parameter message identifier value out of bounds.",
+						 function );
+
+						return( -1 );
+					}
+					parameter_identifier *= 10;
+					parameter_identifier += character_value;
 				}
-				parameter_identifier *= 10;
-				parameter_identifier += character_value;
-			}
-			result = message_handle_get_message_string(
-				  export_handle->message_handle,
-				  parameter_filename,
-				  parameter_filename_length,
-				  (uint32_t) parameter_identifier,
-				  &parameter_string,
-				  error );
-
-			if( result == -1 )
-			{
-				libcerror_error_set(
-				 error,
-				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-				 "%s: unable to retrieve parameter string: 0x%08x from: %" PRIs_SYSTEM ".",
-				 function,
-				 parameter_identifier,
-				 parameter_filename );
-
-				return( -1 );
-			}
-			if( result != 0 )
-			{
-				if( parameter_string == NULL )
+				if( parameter_filename == NULL )
 				{
-					libcerror_error_set(
-					 error,
-					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-					 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-					 "%s: missing parameter string.",
-					 function );
-
-					return( -1 );
+					result = 0;
 				}
+				else
+				{
+					result = message_handle_get_message_string(
+						  export_handle->message_handle,
+						  parameter_filename,
+						  parameter_filename_length,
+						  (uint32_t) parameter_identifier,
+						  &parameter_string,
+						  error );
+
+					if( result == -1 )
+					{
+						libcerror_error_set(
+						 error,
+						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+						 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+						 "%s: unable to retrieve parameter string: 0x%08" PRIx64 " from: %" PRIs_SYSTEM ".",
+						 function,
+						 parameter_identifier,
+						 parameter_filename );
+
+						return( -1 );
+					}
+				}
+				if( result != 0 )
+				{
+					if( parameter_string == NULL )
+					{
+						libcerror_error_set(
+						 error,
+						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+						 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+						 "%s: missing parameter string.",
+						 function );
+
+						return( -1 );
+					}
 /*
 #if defined( HAVE_DEBUG_OUTPUT )
-				fprintf(
-				 export_handle->notify_stream,
-				 "[Parameter string: %" PRIu64 ": \"%" PRIs_SYSTEM "\"]\n",
-				 parameter_identifier,
-				 parameter_string->string );
+					fprintf(
+					 export_handle->notify_stream,
+					 "[Parameter string: %" PRIu64 ": \"%" PRIs_SYSTEM "\"]\n",
+					 parameter_identifier,
+					 parameter_string->string );
 #endif
 */
-				parameter_string_index = 0;
+					parameter_string_index = 0;
 
-				if( export_handle_print_message_string(
-				     export_handle,
-				     parameter_string->string,
-				     parameter_string->string_size - 1,
-				     &parameter_string_index,
-				     &safe_last_character,
-				     error ) != 1 )
-				{
-					libcerror_error_set(
-					 error,
-					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-					 LIBCERROR_RUNTIME_ERROR_PRINT_FAILED,
-					 "%s: unable to print parameter string.",
-					 function );
+					if( export_handle_print_message_string(
+					     export_handle,
+					     parameter_string->string,
+					     parameter_string->string_size - 1,
+					     &parameter_string_index,
+					     &safe_last_character,
+					     error ) != 1 )
+					{
+						libcerror_error_set(
+						 error,
+						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+						 LIBCERROR_RUNTIME_ERROR_PRINT_FAILED,
+						 "%s: unable to print parameter string.",
+						 function );
 
-					return( -1 );
+						return( -1 );
+					}
+					string_index += specifier_length;
 				}
-				string_index += specifier_length;
+				else
+				{
+					do
+					{
+						safe_last_character = string[ string_index++ ];
+
+						fprintf(
+						 export_handle->notify_stream,
+						 "%" PRIc_SYSTEM "",
+						 safe_last_character );
+
+						specifier_length--;
+					}
+					while( specifier_length > 0 );
+				}
 			}
 			else
 			{
-				do
-				{
-					fprintf(
-					 export_handle->notify_stream,
-					 "%" PRIc_SYSTEM "",
-					 string[ string_index++ ] );
+				safe_last_character = string[ string_index++ ];
 
-					specifier_length--;
-				}
-				while( specifier_length > 0 );
-
-				safe_last_character = string[ string_index ];
+				fprintf(
+				 export_handle->notify_stream,
+				 "%" PRIc_SYSTEM "",
+				 safe_last_character );
 			}
 		}
 	}

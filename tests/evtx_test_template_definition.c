@@ -27,11 +27,15 @@
 #include <stdlib.h>
 #endif
 
+#include "evtx_test_data.h"
 #include "evtx_test_libcerror.h"
 #include "evtx_test_libevtx.h"
 #include "evtx_test_macros.h"
 #include "evtx_test_memory.h"
 #include "evtx_test_unused.h"
+
+#include "../libevtx/libevtx_io_handle.h"
+#include "../libevtx/libevtx_template_definition.h"
 
 /* Tests the libevtx_template_definition_initialize function
  * Returns 1 if successful or 0 if not
@@ -44,7 +48,7 @@ int evtx_test_template_definition_initialize(
 	int result                                         = 0;
 
 #if defined( HAVE_EVTX_TEST_MEMORY )
-	int number_of_malloc_fail_tests                    = 1;
+	int number_of_malloc_fail_tests                    = 2;
 	int number_of_memset_fail_tests                    = 1;
 	int test_number                                    = 0;
 #endif
@@ -266,6 +270,400 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libevtx_template_definition_set_data function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_template_definition_set_data(
+     void )
+{
+	libcerror_error_t *error                           = NULL;
+	libevtx_template_definition_t *template_definition = NULL;
+	int result                                         = 0;
+
+	/* Initialize test
+	 */
+	result = libevtx_template_definition_initialize(
+	          &template_definition,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "template_definition",
+	 template_definition );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	result = libevtx_template_definition_set_data(
+	          template_definition,
+	          evtx_test_template_definition_data1,
+	          sizeof( evtx_test_template_definition_data1 ),
+	          0,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libevtx_template_definition_set_data(
+	          NULL,
+	          evtx_test_template_definition_data1,
+	          sizeof( evtx_test_template_definition_data1 ),
+	          0,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_template_definition_set_data(
+	          template_definition,
+	          NULL,
+	          sizeof( evtx_test_template_definition_data1 ),
+	          0,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libevtx_template_definition_free(
+	          &template_definition,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "template_definition",
+	 template_definition );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( template_definition != NULL )
+	{
+		libevtx_template_definition_free(
+		 &template_definition,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#if defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT )
+
+uint8_t evtx_test_template_definition_error_data1[ 8 ] = {
+	0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07
+};
+
+/* Tests the libevtx_template_definition_read function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_template_definition_read(
+     void )
+{
+	libcerror_error_t *error                           = NULL;
+	libevtx_io_handle_t *io_handle                     = NULL;
+	libevtx_template_definition_t *template_definition = NULL;
+	int result                                         = 0;
+
+	/* Initialize test
+	 */
+	result = libevtx_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "io_handle",
+	 io_handle );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_template_definition_initialize(
+	          &template_definition,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "template_definition",
+	 template_definition );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_template_definition_set_data(
+	          template_definition,
+	          evtx_test_template_definition_data1,
+	          sizeof( evtx_test_template_definition_data1 ),
+	          0,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	result = libevtx_template_definition_read(
+	          (libevtx_internal_template_definition_t *) template_definition,
+	          io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libevtx_template_definition_read(
+	          (libevtx_internal_template_definition_t *) template_definition,
+	          io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_template_definition_free(
+	          &template_definition,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "template_definition",
+	 template_definition );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_template_definition_read(
+	          NULL,
+	          io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_template_definition_initialize(
+	          &template_definition,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "template_definition",
+	 template_definition );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_template_definition_read(
+	          (libevtx_internal_template_definition_t *) template_definition,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_template_definition_set_data(
+	          template_definition,
+	          evtx_test_template_definition_error_data1,
+	          8,
+	          0,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test read without data
+	 */
+	result = libevtx_template_definition_read(
+	          (libevtx_internal_template_definition_t *) template_definition,
+	          io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libevtx_template_definition_free(
+	          &template_definition,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "template_definition",
+	 template_definition );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "io_handle",
+	 io_handle );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( template_definition != NULL )
+	{
+		libevtx_template_definition_free(
+		 &template_definition,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		libevtx_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -289,11 +687,15 @@ int main(
 	 "libevtx_template_definition_free",
 	 evtx_test_template_definition_free );
 
-	/* TODO: add tests for libevtx_template_definition_set_data */
+	EVTX_TEST_RUN(
+	 "libevtx_template_definition_set_data",
+	 evtx_test_template_definition_set_data );
 
 #if defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT )
 
-	/* TODO: add tests for libevtx_template_definition_read */
+	EVTX_TEST_RUN(
+	 "libevtx_template_definition_read",
+	 evtx_test_template_definition_read );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT ) */
 
@@ -302,4 +704,3 @@ int main(
 on_error:
 	return( EXIT_FAILURE );
 }
-

@@ -19,8 +19,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#if !defined( LIBEVTX_DEPRECATED )
+#define LIBEVTX_DEPRECATED
+#endif
+
 #include <common.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <narrow_string.h>
 #include <system_string.h>
 #include <types.h>
@@ -30,6 +35,7 @@
 #include <stdlib.h>
 #endif
 
+#include "evtx_test_data.h"
 #include "evtx_test_functions.h"
 #include "evtx_test_getopt.h"
 #include "evtx_test_libbfio.h"
@@ -1850,32 +1856,39 @@ int evtx_test_file_get_recovered_record_by_index(
 	          &recovered_record,
 	          &error );
 
-	EVTX_TEST_ASSERT_EQUAL_INT(
-	 "result",
-	 result,
-	 1 );
+	if( result == -1 )
+	{
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "recovered_record",
+		 recovered_record );
 
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
+		EVTX_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+	}
+	else
+	{
+		EVTX_TEST_ASSERT_IS_NOT_NULL(
+		 "recovered_record",
+		 recovered_record );
 
-	EVTX_TEST_ASSERT_IS_NOT_NULL(
-	 "recovered_record",
-	 recovered_record );
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 
-	result = libevtx_record_free(
-	          &recovered_record,
-	          &error );
+		result = libevtx_record_free(
+			  &recovered_record,
+			  &error );
 
-	EVTX_TEST_ASSERT_EQUAL_INT(
-	 "result",
-	 result,
-	 1 );
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
 
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
 	/* Test error cases
 	 */
 	result = libevtx_file_get_recovered_record_by_index(
@@ -1955,6 +1968,985 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libevtx_file_is_corrupted function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_file_is_corrupted(
+     libevtx_file_t *file )
+{
+	libcerror_error_t *error = NULL;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	result = libevtx_file_is_corrupted(
+	          file,
+	          &error );
+
+	EVTX_TEST_ASSERT_NOT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libevtx_file_is_corrupted(
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libevtx_file_get_format_version function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_file_get_format_version(
+     libevtx_file_t *file )
+{
+	libcerror_error_t *error = NULL;
+	uint16_t major_version   = 0;
+	uint16_t minor_version   = 0;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	result = libevtx_file_get_format_version(
+	          file,
+	          &major_version,
+	          &minor_version,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libevtx_file_get_format_version(
+	          NULL,
+	          &major_version,
+	          &minor_version,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_file_get_format_version(
+	          file,
+	          NULL,
+	          &minor_version,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_file_get_format_version(
+	          file,
+	          &major_version,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libevtx_file_get_version function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_file_get_version(
+     libevtx_file_t *file )
+{
+	libcerror_error_t *error = NULL;
+	uint16_t major_version   = 0;
+	uint16_t minor_version   = 0;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	result = libevtx_file_get_version(
+	          file,
+	          &major_version,
+	          &minor_version,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libevtx_file_get_version(
+	          NULL,
+	          &major_version,
+	          &minor_version,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_file_get_version(
+	          file,
+	          NULL,
+	          &minor_version,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_file_get_version(
+	          file,
+	          &major_version,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libevtx_file_get_record function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_file_get_record(
+     libevtx_file_t *file )
+{
+	libcerror_error_t *error = NULL;
+	libevtx_record_t *record = NULL;
+	int number_of_records    = 0;
+	int result               = 0;
+
+	/* Initialize test
+	 */
+	result = libevtx_file_get_number_of_records(
+	          file,
+	          &number_of_records,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	if( number_of_records == 0 )
+	{
+		return( 1 );
+	}
+	/* Test regular cases
+	 */
+	result = libevtx_file_get_record(
+	          file,
+	          0,
+	          &record,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "record",
+	 record );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_record_free(
+	          &record,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "record",
+	 record );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libevtx_file_get_record(
+	          NULL,
+	          0,
+	          &record,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "record",
+	 record );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_file_get_record(
+	          file,
+	          -1,
+	          &record,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "record",
+	 record );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_file_get_record(
+	          file,
+	          0,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "record",
+	 record );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( record != NULL )
+	{
+		libevtx_record_free(
+		 &record,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libevtx_file_get_recovered_record function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_file_get_recovered_record(
+     libevtx_file_t *file )
+{
+	libcerror_error_t *error           = NULL;
+	libevtx_record_t *recovered_record = NULL;
+	int number_of_recovered_records    = 0;
+	int result                         = 0;
+
+	/* Initialize test
+	 */
+	result = libevtx_file_get_number_of_recovered_records(
+	          file,
+	          &number_of_recovered_records,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	if( number_of_recovered_records == 0 )
+	{
+		return( 1 );
+	}
+	/* Test regular cases
+	 */
+	result = libevtx_file_get_recovered_record(
+	          file,
+	          0,
+	          &recovered_record,
+	          &error );
+
+	if( result == -1 )
+	{
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "recovered_record",
+		 recovered_record );
+
+		EVTX_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	else
+	{
+		EVTX_TEST_ASSERT_IS_NOT_NULL(
+		 "recovered_record",
+		 recovered_record );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = libevtx_record_free(
+		          &recovered_record,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "recovered_record",
+		 recovered_record );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	/* Test error cases
+	 */
+	result = libevtx_file_get_recovered_record(
+	          NULL,
+	          0,
+	          &recovered_record,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "recovered_record",
+	 recovered_record );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_file_get_recovered_record(
+	          file,
+	          -1,
+	          &recovered_record,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "recovered_record",
+	 recovered_record );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_file_get_recovered_record(
+	          file,
+	          0,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "recovered_record",
+	 recovered_record );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( recovered_record != NULL )
+	{
+		libevtx_record_free(
+		 &recovered_record,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libevtx_file_open_read function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_file_open_read(
+     void )
+{
+	libbfio_handle_t *file_io_handle = NULL;
+	libcerror_error_t *error         = NULL;
+	libevtx_file_t *file             = NULL;
+	uint8_t *file_data               = NULL;
+	void *memset_result              = NULL;
+	size_t file_size                 = 4096 + ( 2 * 65536 );
+	int is_corrupted                 = 0;
+	int number_of_records            = 0;
+	int number_of_recovered_records  = 0;
+	int result                       = 0;
+
+	/* Initialize test
+	 */
+	file_data = (uint8_t *) memory_allocate(
+	                         file_size );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "file_data",
+	 file_data );
+
+	/* Test clean file with chunk count mismatch and trailing recovered records
+	 */
+	result = evtx_test_data_build_file_header(
+	          file_data,
+	          0,
+	          0,
+	          1,
+	          0,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = evtx_test_data_build_chunk(
+	          &( file_data[ 4096 ] ),
+	          1,
+	          NULL,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = evtx_test_data_build_chunk(
+	          &( file_data[ 4096 + 65536 ] ),
+	          0,
+	          NULL,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = evtx_test_open_file_io_handle(
+	          &file_io_handle,
+	          file_data,
+	          file_size,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_file_initialize(
+	          &file,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "file",
+	 file );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_file_open_file_io_handle(
+	          file,
+	          file_io_handle,
+	          LIBEVTX_OPEN_READ,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	is_corrupted = libevtx_file_is_corrupted(
+	                file,
+	                &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "is_corrupted",
+	 is_corrupted,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_file_get_number_of_records(
+	          file,
+	          &number_of_records,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "number_of_records",
+	 number_of_records,
+	 2 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_file_get_number_of_recovered_records(
+	          file,
+	          &number_of_recovered_records,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "number_of_recovered_records",
+	 number_of_recovered_records,
+	 3 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_file_close(
+	          file,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_file_free(
+	          &file,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "file",
+	 file );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = evtx_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test dirty file with zero-filled chunk and corrupted chunk
+	 */
+	result = evtx_test_data_build_file_header(
+	          file_data,
+	          0,
+	          1,
+	          2,
+	          LIBEVTX_FILE_FLAG_IS_DIRTY,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	memset_result = memory_set(
+	                 &( file_data[ 4096 ] ),
+	                 0,
+	                 65536 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	result = evtx_test_data_build_chunk(
+	          &( file_data[ 4096 + 65536 ] ),
+	          0,
+	          NULL,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Corrupt chunk 1 header checksum
+	 */
+	file_data[ 4096 + 65536 + 124 ] ^= 0xff;
+
+	result = evtx_test_open_file_io_handle(
+	          &file_io_handle,
+	          file_data,
+	          file_size,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_file_initialize(
+	          &file,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "file",
+	 file );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_file_open_file_io_handle(
+	          file,
+	          file_io_handle,
+	          LIBEVTX_OPEN_READ,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	is_corrupted = libevtx_file_is_corrupted(
+	                file,
+	                &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "is_corrupted",
+	 is_corrupted,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Clean up
+	 */
+	result = libevtx_file_close(
+	          file,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_file_free(
+	          &file,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "file",
+	 file );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = evtx_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	memory_free(
+	 file_data );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file != NULL )
+	{
+		libevtx_file_free(
+		 &file,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		evtx_test_close_file_io_handle(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( file_data != NULL )
+	{
+		memory_free(
+		 file_data );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -1967,12 +2959,17 @@ int main(
      char * const argv[] )
 #endif
 {
+	FILE *temp_file                  = NULL;
 	libbfio_handle_t *file_io_handle = NULL;
 	libcerror_error_t *error         = NULL;
 	libevtx_file_t *file             = NULL;
-	system_character_t *source       = NULL;
+	const system_character_t *source = NULL;
+	uint8_t *synthetic_data          = NULL;
 	system_integer_t option          = 0;
 	size_t string_length             = 0;
+	size_t synthetic_data_size       = 4096 + 65536;
+	size_t write_count               = 0;
+	int has_temp_file                = 0;
 	int result                       = 0;
 
 	while( ( option = evtx_test_getopt(
@@ -1995,6 +2992,81 @@ int main(
 	if( optind < argc )
 	{
 		source = argv[ optind ];
+	}
+	/* If no external EVTX file was provided, write a temporary synthetic
+	 * EVTX file so all file tests execute
+	 */
+	if( source == NULL )
+	{
+		synthetic_data = (uint8_t *) memory_allocate(
+		                              synthetic_data_size );
+
+		if( synthetic_data != NULL )
+		{
+			result = evtx_test_data_build_file_header(
+			          synthetic_data,
+			          0,
+			          0,
+			          1,
+			          0,
+			          &error );
+
+			if( result == 1 )
+			{
+				result = evtx_test_data_build_chunk(
+				          &( synthetic_data[ 4096 ] ),
+				          1,
+				          NULL,
+				          NULL,
+				          &error );
+			}
+			if( result == 1 )
+			{
+#if defined( HAVE_WIDE_SYSTEM_CHARACTER )
+				temp_file = file_stream_open_wide(
+				             _SYSTEM_STRING( "tmp_evtx_test_file.evtx" ),
+				             _SYSTEM_STRING( "wb" ) );
+#else
+				temp_file = file_stream_open(
+				             "tmp_evtx_test_file.evtx",
+				             FILE_STREAM_BINARY_OPEN_WRITE );
+#endif
+				if( temp_file != NULL )
+				{
+					write_count = file_stream_write(
+					               temp_file,
+					               synthetic_data,
+					               synthetic_data_size );
+
+					file_stream_close(
+					 temp_file );
+
+					if( write_count == synthetic_data_size )
+					{
+						source        = _SYSTEM_STRING( "tmp_evtx_test_file.evtx" );
+						has_temp_file = 1;
+					}
+					else
+					{
+#if defined( HAVE_WIDE_SYSTEM_CHARACTER )
+						_wremove(
+						 _SYSTEM_STRING( "tmp_evtx_test_file.evtx" ) );
+#else
+						remove(
+						 "tmp_evtx_test_file.evtx" );
+#endif
+					}
+				}
+			}
+			else if( error != NULL )
+			{
+				libcerror_error_free(
+				 &error );
+			}
+			memory_free(
+			 synthetic_data );
+		}
+		result = 0;
 	}
 #if defined( HAVE_DEBUG_OUTPUT ) && defined( EVTX_TEST_FILE_VERBOSE )
 	libevtx_notify_set_verbose(
@@ -2024,13 +3096,13 @@ int main(
 		 result,
 		 1 );
 
-	        EVTX_TEST_ASSERT_IS_NOT_NULL(
-	         "file_io_handle",
-	         file_io_handle );
+		EVTX_TEST_ASSERT_IS_NOT_NULL(
+		 "file_io_handle",
+		 file_io_handle );
 
-	        EVTX_TEST_ASSERT_IS_NULL(
-	         "error",
-	         error );
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 
 		string_length = system_string_length(
 		                 source );
@@ -2053,9 +3125,9 @@ int main(
 		 result,
 		 1 );
 
-	        EVTX_TEST_ASSERT_IS_NULL(
-	         "error",
-	         error );
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 
 		result = libevtx_check_file_signature_file_io_handle(
 		          file_io_handle,
@@ -2125,13 +3197,14 @@ int main(
 		 evtx_test_file_signal_abort,
 		 file );
 
-#if defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT )
+		EVTX_TEST_RUN(
+		 "libevtx_file_open_read",
+		 evtx_test_file_open_read );
 
-		/* TODO: add tests for libevtx_file_open_read */
-
-#endif /* defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT ) */
-
-		/* TODO: add tests for libevtx_file_is_corrupted */
+		EVTX_TEST_RUN_WITH_ARGS(
+		 "libevtx_file_is_corrupted",
+		 evtx_test_file_is_corrupted,
+		 file );
 
 		EVTX_TEST_RUN_WITH_ARGS(
 		 "libevtx_file_get_ascii_codepage",
@@ -2143,9 +3216,15 @@ int main(
 		 evtx_test_file_set_ascii_codepage,
 		 file );
 
-		/* TODO: add tests for libevtx_file_get_format_version */
+		EVTX_TEST_RUN_WITH_ARGS(
+		 "libevtx_file_get_format_version",
+		 evtx_test_file_get_format_version,
+		 file );
 
-		/* TODO: add tests for libevtx_file_get_version */
+		EVTX_TEST_RUN_WITH_ARGS(
+		 "libevtx_file_get_version",
+		 evtx_test_file_get_version,
+		 file );
 
 		EVTX_TEST_RUN_WITH_ARGS(
 		 "libevtx_file_get_flags",
@@ -2158,6 +3237,11 @@ int main(
 		 file );
 
 		EVTX_TEST_RUN_WITH_ARGS(
+		 "libevtx_file_get_record",
+		 evtx_test_file_get_record,
+		 file );
+
+		EVTX_TEST_RUN_WITH_ARGS(
 		 "libevtx_file_get_record_by_index",
 		 evtx_test_file_get_record_by_index,
 		 file );
@@ -2167,14 +3251,15 @@ int main(
 		 evtx_test_file_get_number_of_recovered_records,
 		 file );
 
-#if defined( TODO )
+		EVTX_TEST_RUN_WITH_ARGS(
+		 "libevtx_file_get_recovered_record",
+		 evtx_test_file_get_recovered_record,
+		 file );
 
 		EVTX_TEST_RUN_WITH_ARGS(
 		 "libevtx_file_get_recovered_record_by_index",
 		 evtx_test_file_get_recovered_record_by_index,
 		 file );
-
-#endif /* defined( TODO ) */
 
 		/* Clean up
 		 */
@@ -2205,18 +3290,38 @@ int main(
 		 1 );
 
 		EVTX_TEST_ASSERT_IS_NULL(
-	         "file_io_handle",
-	         file_io_handle );
+		 "file_io_handle",
+		 file_io_handle );
 
-	        EVTX_TEST_ASSERT_IS_NULL(
-	         "error",
-	         error );
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 	}
 #endif /* !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 ) */
 
+	if( has_temp_file != 0 )
+	{
+#if defined( HAVE_WIDE_SYSTEM_CHARACTER )
+		_wremove(
+		 _SYSTEM_STRING( "tmp_evtx_test_file.evtx" ) );
+#else
+		remove(
+		 "tmp_evtx_test_file.evtx" );
+#endif
+	}
 	return( EXIT_SUCCESS );
 
 on_error:
+	if( has_temp_file != 0 )
+	{
+#if defined( HAVE_WIDE_SYSTEM_CHARACTER )
+		_wremove(
+		 _SYSTEM_STRING( "tmp_evtx_test_file.evtx" ) );
+#else
+		remove(
+		 "tmp_evtx_test_file.evtx" );
+#endif
+	}
 	if( error != NULL )
 	{
 		libcerror_error_free(

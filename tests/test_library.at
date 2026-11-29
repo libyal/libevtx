@@ -33,7 +33,7 @@ SETUP_HELPER_FUNCTIONS
 
 RUN_TEST_BINARIES(
   [SKIP_LIBRARY_TESTS],
-  [chunk chunks_table error io_handle notify record record_values template_definition])
+  [chunk chunks_table error file io_handle notify record record_values support template_definition])
 
 RUN_TEST_BINARIES_WITH_INPUT(
   [SKIP_LIBRARY_TESTS],

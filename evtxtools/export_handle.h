@@ -230,6 +230,12 @@ int export_handle_export_record_text(
      log_handle_t *log_handle,
      libcerror_error_t **error );
 
+int export_handle_print_string(
+     export_handle_t *export_handle,
+     const system_character_t *string,
+     size_t string_length,
+     libcerror_error_t **error );
+
 int export_handle_print_message(
      export_handle_t *export_handle,
      const system_character_t *parameter_filename,

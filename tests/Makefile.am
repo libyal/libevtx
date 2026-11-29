@@ -64,25 +64,53 @@ check_PROGRAMS = \
 
 evtx_test_chunk_SOURCES = \
 	evtx_test_chunk.c \
+	evtx_test_data.c evtx_test_data.h \
+	evtx_test_functions.c evtx_test_functions.h \
+	evtx_test_libbfio.h \
 	evtx_test_libcerror.h \
+	evtx_test_libclocale.h \
 	evtx_test_libevtx.h \
+	evtx_test_libuna.h \
 	evtx_test_macros.h \
 	evtx_test_memory.c evtx_test_memory.h \
 	evtx_test_unused.h
 
 evtx_test_chunk_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libevtx/libevtx.la \
 	@LIBCERROR_LIBADD@
 
 evtx_test_chunks_table_SOURCES = \
 	evtx_test_chunks_table.c \
+	evtx_test_data.c evtx_test_data.h \
+	evtx_test_functions.c evtx_test_functions.h \
+	evtx_test_libbfio.h \
 	evtx_test_libcerror.h \
+	evtx_test_libclocale.h \
 	evtx_test_libevtx.h \
+	evtx_test_libuna.h \
 	evtx_test_macros.h \
 	evtx_test_memory.c evtx_test_memory.h \
 	evtx_test_unused.h
 
 evtx_test_chunks_table_LDADD = \
+	@LIBFDATA_LIBADD@ \
+	@LIBFCACHE_LIBADD@ \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libevtx/libevtx.la \
 	@LIBCERROR_LIBADD@
 
@@ -96,6 +124,7 @@ evtx_test_error_LDADD = \
 	../libevtx/libevtx.la
 
 evtx_test_file_SOURCES = \
+	evtx_test_data.c evtx_test_data.h \
 	evtx_test_file.c \
 	evtx_test_functions.c evtx_test_functions.h \
 	evtx_test_getopt.c evtx_test_getopt.h \
@@ -124,14 +153,29 @@ evtx_test_file_LDADD = \
 	@PTHREAD_LIBADD@
 
 evtx_test_io_handle_SOURCES = \
+	evtx_test_data.c evtx_test_data.h \
+	evtx_test_functions.c evtx_test_functions.h \
 	evtx_test_io_handle.c \
+	evtx_test_libbfio.h \
 	evtx_test_libcerror.h \
+	evtx_test_libclocale.h \
 	evtx_test_libevtx.h \
+	evtx_test_libuna.h \
 	evtx_test_macros.h \
 	evtx_test_memory.c evtx_test_memory.h \
 	evtx_test_unused.h
 
 evtx_test_io_handle_LDADD = \
+	@LIBFDATA_LIBADD@ \
+	@LIBFCACHE_LIBADD@ \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libevtx/libevtx.la \
 	@LIBCERROR_LIBADD@
 
@@ -147,18 +191,32 @@ evtx_test_notify_LDADD = \
 	@LIBCERROR_LIBADD@
 
 evtx_test_record_SOURCES = \
+	evtx_test_data.c evtx_test_data.h \
+	evtx_test_functions.c evtx_test_functions.h \
+	evtx_test_libbfio.h \
 	evtx_test_libcerror.h \
+	evtx_test_libclocale.h \
 	evtx_test_libevtx.h \
+	evtx_test_libuna.h \
 	evtx_test_macros.h \
 	evtx_test_memory.c evtx_test_memory.h \
 	evtx_test_record.c \
 	evtx_test_unused.h
 
 evtx_test_record_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libevtx/libevtx.la \
 	@LIBCERROR_LIBADD@
 
 evtx_test_record_values_SOURCES = \
+	evtx_test_data.c evtx_test_data.h \
 	evtx_test_libcerror.h \
 	evtx_test_libevtx.h \
 	evtx_test_macros.h \
@@ -197,6 +255,7 @@ evtx_test_support_LDADD = \
 	@LIBCERROR_LIBADD@
 
 evtx_test_template_definition_SOURCES = \
+	evtx_test_data.c evtx_test_data.h \
 	evtx_test_libcerror.h \
 	evtx_test_libevtx.h \
 	evtx_test_macros.h \

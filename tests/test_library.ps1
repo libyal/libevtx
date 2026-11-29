@@ -1,6 +1,6 @@
 # Tests library functions and types.
 
-$LibraryTests = "chunk chunks_table error io_handle notify record record_values template_definition"
+$LibraryTests = "chunk chunks_table error file io_handle notify record record_values support template_definition"
 $LibraryTestsWithInput = "file support"
 $OptionSets = "" -split " "
 

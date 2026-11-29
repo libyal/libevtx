@@ -1579,7 +1579,7 @@ int libevtx_record_values_get_utf8_provider_identifier_size(
 			return( 0 );
 		}
 	}
-	if( record_values->provider_name_value == NULL )
+	if( record_values->provider_identifier_value == NULL )
 	{
 		result = libfwevt_xml_tag_get_attribute_by_utf8_name(
 		          record_values->provider_xml_tag,
@@ -1742,7 +1742,7 @@ int libevtx_record_values_get_utf8_provider_identifier(
 			return( 0 );
 		}
 	}
-	if( record_values->provider_name_value == NULL )
+	if( record_values->provider_identifier_value == NULL )
 	{
 		result = libfwevt_xml_tag_get_attribute_by_utf8_name(
 		          record_values->provider_xml_tag,
@@ -1905,7 +1905,7 @@ int libevtx_record_values_get_utf16_provider_identifier_size(
 			return( 0 );
 		}
 	}
-	if( record_values->provider_name_value == NULL )
+	if( record_values->provider_identifier_value == NULL )
 	{
 		result = libfwevt_xml_tag_get_attribute_by_utf8_name(
 		          record_values->provider_xml_tag,
@@ -2068,7 +2068,7 @@ int libevtx_record_values_get_utf16_provider_identifier(
 			return( 0 );
 		}
 	}
-	if( record_values->provider_name_value == NULL )
+	if( record_values->provider_identifier_value == NULL )
 	{
 		result = libfwevt_xml_tag_get_attribute_by_utf8_name(
 		          record_values->provider_xml_tag,

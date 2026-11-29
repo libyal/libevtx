@@ -21,6 +21,7 @@
 
 #include <common.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <narrow_string.h>
 #include <system_string.h>
 #include <types.h>
@@ -457,6 +458,7 @@ int evtx_test_check_file_signature_file_io_handle(
 
 	libbfio_handle_t *file_io_handle = NULL;
 	libcerror_error_t *error         = NULL;
+	void *memcpy_result              = NULL;
 	void *memset_result              = NULL;
 	size_t source_length             = 0;
 	int result                       = 0;
@@ -649,8 +651,105 @@ int evtx_test_check_file_signature_file_io_handle(
 	 "error",
 	 error );
 
+	/* Test check file signature with valid signature in memory
+	 */
+	memcpy_result = memory_copy(
+	                 empty_block,
+	                 "ElfFile\x00",
+	                 8 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
+
+	result = evtx_test_open_file_io_handle(
+	          &file_io_handle,
+	          empty_block,
+	          sizeof( uint8_t ) * 8192,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_check_file_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test check file signature with closed file IO handle
+	 */
+	result = libbfio_handle_close(
+	          file_io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_check_file_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	/* Test check file signature with empty block
 	 */
+	memset_result = memory_set(
+	                 empty_block,
+	                 0,
+	                 8 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
 	result = evtx_test_open_file_io_handle(
 	          &file_io_handle,
 	          empty_block,
@@ -725,8 +824,13 @@ int main(
      char * const argv[] )
 #endif
 {
-	system_character_t *source = NULL;
-	system_integer_t option    = 0;
+	uint8_t header_block[ 128 ];
+
+	FILE *temp_file                  = NULL;
+	const system_character_t *source = NULL;
+	system_integer_t option          = 0;
+	size_t write_count               = 0;
+	int has_temp_file                = 0;
 
 	while( ( option = evtx_test_getopt(
 	                   argc,
@@ -748,6 +852,59 @@ int main(
 	if( optind < argc )
 	{
 		source = argv[ optind ];
+	}
+	/* If no external input file was provided, create a temporary synthetic
+	 * EVTX file so narrow and wide signature functions are tested
+	 */
+	if( source == NULL )
+	{
+		if( memory_set(
+		     header_block,
+		     0,
+		     sizeof( header_block ) ) != NULL )
+		{
+			if( memory_copy(
+			     header_block,
+			     "ElfFile\x00",
+			     8 ) != NULL )
+			{
+#if defined( HAVE_WIDE_SYSTEM_CHARACTER )
+				temp_file = file_stream_open_wide(
+				             _SYSTEM_STRING( "tmp_evtx_test_support.evtx" ),
+				             _SYSTEM_STRING( "wb" ) );
+#else
+				temp_file = file_stream_open(
+				             "tmp_evtx_test_support.evtx",
+				             FILE_STREAM_BINARY_OPEN_WRITE );
+#endif
+				if( temp_file != NULL )
+				{
+					write_count = file_stream_write(
+					               temp_file,
+					               header_block,
+					               sizeof( header_block ) );
+
+					file_stream_close(
+					 temp_file );
+
+					if( write_count == sizeof( header_block ) )
+					{
+						source        = _SYSTEM_STRING( "tmp_evtx_test_support.evtx" );
+						has_temp_file = 1;
+					}
+					else
+					{
+#if defined( HAVE_WIDE_SYSTEM_CHARACTER )
+						_wremove(
+						 _SYSTEM_STRING( "tmp_evtx_test_support.evtx" ) );
+#else
+						remove(
+						 "tmp_evtx_test_support.evtx" );
+#endif
+					}
+				}
+			}
+		}
 	}
 	EVTX_TEST_RUN(
 	 "libevtx_get_version",
@@ -788,9 +945,29 @@ int main(
 
 #endif /* !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 ) */
 
+	if( has_temp_file != 0 )
+	{
+#if defined( HAVE_WIDE_SYSTEM_CHARACTER )
+		_wremove(
+		 _SYSTEM_STRING( "tmp_evtx_test_support.evtx" ) );
+#else
+		remove(
+		 "tmp_evtx_test_support.evtx" );
+#endif
+	}
 	return( EXIT_SUCCESS );
 
 on_error:
+	if( has_temp_file != 0 )
+	{
+#if defined( HAVE_WIDE_SYSTEM_CHARACTER )
+		_wremove(
+		 _SYSTEM_STRING( "tmp_evtx_test_support.evtx" ) );
+#else
+		remove(
+		 "tmp_evtx_test_support.evtx" );
+#endif
+	}
 	return( EXIT_FAILURE );
 }
 

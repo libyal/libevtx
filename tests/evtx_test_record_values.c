@@ -20,22 +20,295 @@
  */
 
 #include <common.h>
+#include <byte_stream.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
 #include <stdlib.h>
 #endif
 
+#include "evtx_test_data.h"
 #include "evtx_test_libcerror.h"
 #include "evtx_test_libevtx.h"
 #include "evtx_test_macros.h"
 #include "evtx_test_memory.h"
 #include "evtx_test_unused.h"
 
+#include "../libevtx/libevtx_io_handle.h"
 #include "../libevtx/libevtx_record_values.h"
 
 #if defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT )
+
+/* Creates and opens a synthetic source record values
+ * Returns 1 if successful or -1 on error
+ */
+int evtx_test_record_values_open_source(
+     int mode,
+     uint8_t **chunk_data,
+     libevtx_io_handle_t **io_handle,
+     libevtx_record_values_t **record_values,
+     libcerror_error_t **error )
+{
+	libevtx_io_handle_t *safe_io_handle         = NULL;
+	libevtx_record_values_t *safe_record_values = NULL;
+	uint8_t *safe_chunk_data                    = NULL;
+	static char *function                       = "evtx_test_record_values_open_source";
+	size_t record_size                          = 0;
+
+	if( chunk_data == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid chunk data.",
+		 function );
+
+		return( -1 );
+	}
+	if( io_handle == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid IO handle.",
+		 function );
+
+		return( -1 );
+	}
+	if( record_values == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid record values.",
+		 function );
+
+		return( -1 );
+	}
+	safe_chunk_data = (uint8_t *) memory_allocate(
+	                               4096 );
+
+	if( safe_chunk_data == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_MEMORY,
+		 LIBCERROR_MEMORY_ERROR_INSUFFICIENT,
+		 "%s: unable to create chunk data.",
+		 function );
+
+		goto on_error;
+	}
+	if( memory_set(
+	     safe_chunk_data,
+	     0,
+	     4096 ) == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_MEMORY,
+		 LIBCERROR_MEMORY_ERROR_SET_FAILED,
+		 "%s: unable to clear chunk data.",
+		 function );
+
+		goto on_error;
+	}
+	if( evtx_test_data_build_record(
+	     safe_chunk_data,
+	     4096,
+	     512,
+	     100,
+	     (uint64_t) 0x019db1ded53e8000ULL,
+	     mode,
+	     &record_size,
+	     error ) != 1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+		 "%s: unable to build record data.",
+		 function );
+
+		goto on_error;
+	}
+	if( libevtx_io_handle_initialize(
+	     &safe_io_handle,
+	     error ) != 1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+		 "%s: unable to initialize IO handle.",
+		 function );
+
+		goto on_error;
+	}
+	if( libevtx_record_values_initialize(
+	     &safe_record_values,
+	     error ) != 1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+		 "%s: unable to initialize record values.",
+		 function );
+
+		goto on_error;
+	}
+	if( libevtx_record_values_read_header(
+	     safe_record_values,
+	     safe_io_handle,
+	     safe_chunk_data,
+	     4096,
+	     512,
+	     error ) != 1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_IO,
+		 LIBCERROR_IO_ERROR_READ_FAILED,
+		 "%s: unable to read record values header.",
+		 function );
+
+		goto on_error;
+	}
+	if( libevtx_record_values_read_xml_document(
+	     safe_record_values,
+	     safe_io_handle,
+	     safe_chunk_data,
+	     4096,
+	     error ) != 1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_IO,
+		 LIBCERROR_IO_ERROR_READ_FAILED,
+		 "%s: unable to read record values XML document.",
+		 function );
+
+		goto on_error;
+	}
+	*chunk_data    = safe_chunk_data;
+	*io_handle     = safe_io_handle;
+	*record_values = safe_record_values;
+
+	return( 1 );
+
+on_error:
+	if( safe_record_values != NULL )
+	{
+		libevtx_record_values_free(
+		 &safe_record_values,
+		 NULL );
+	}
+	if( safe_io_handle != NULL )
+	{
+		libevtx_io_handle_free(
+		 &safe_io_handle,
+		 NULL );
+	}
+	if( safe_chunk_data != NULL )
+	{
+		memory_free(
+		 safe_chunk_data );
+	}
+	return( -1 );
+}
+
+/* Closes and frees a synthetic source record values
+ * Returns 0 if successful or -1 on error
+ */
+int evtx_test_record_values_close_source(
+     uint8_t **chunk_data,
+     libevtx_io_handle_t **io_handle,
+     libevtx_record_values_t **record_values,
+     libcerror_error_t **error )
+{
+	static char *function = "evtx_test_record_values_close_source";
+	int result            = 0;
+
+	if( chunk_data == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid chunk data.",
+		 function );
+
+		return( -1 );
+	}
+	if( io_handle == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid IO handle.",
+		 function );
+
+		return( -1 );
+	}
+	if( record_values == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid record values.",
+		 function );
+
+		return( -1 );
+	}
+	if( *record_values != NULL )
+	{
+		if( libevtx_record_values_free(
+		     record_values,
+		     error ) != 1 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 "%s: unable to free record values.",
+			 function );
+
+			result = -1;
+		}
+	}
+	if( *io_handle != NULL )
+	{
+		if( libevtx_io_handle_free(
+		     io_handle,
+		     error ) != 1 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 "%s: unable to free IO handle.",
+			 function );
+
+			result = -1;
+		}
+	}
+	if( *chunk_data != NULL )
+	{
+		memory_free(
+		 *chunk_data );
+
+		*chunk_data = NULL;
+	}
+	return( result );
+}
 
 /* Tests the libevtx_record_values_initialize function
  * Returns 1 if successful or 0 if not
@@ -113,6 +386,8 @@ int evtx_test_record_values_initialize(
 	          &record_values,
 	          &error );
 
+	record_values = NULL;
+
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
@@ -124,8 +399,6 @@ int evtx_test_record_values_initialize(
 
 	libcerror_error_free(
 	 &error );
-
-	record_values = NULL;
 
 #if defined( HAVE_EVTX_TEST_MEMORY )
 
@@ -281,6 +554,11 @@ int evtx_test_record_values_clone(
 	libevtx_record_values_t *source_record_values      = NULL;
 	int result                                         = 0;
 
+#if defined( HAVE_EVTX_TEST_MEMORY )
+	int number_of_malloc_fail_tests                    = 1;
+	int test_number                                    = 0;
+#endif
+
 	/* Initialize test
 	 */
 	result = libevtx_record_values_initialize(
@@ -373,6 +651,74 @@ int evtx_test_record_values_clone(
 
 	libcerror_error_free(
 	 &error );
+
+	destination_record_values = (libevtx_record_values_t *) 0x12345678UL;
+
+	result = libevtx_record_values_clone(
+	          &destination_record_values,
+	          source_record_values,
+	          &error );
+
+	destination_record_values = NULL;
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_EVTX_TEST_MEMORY )
+
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		/* Test libevtx_record_values_clone with malloc failing
+		 */
+		evtx_test_malloc_attempts_before_fail = test_number;
+
+		result = libevtx_record_values_clone(
+		          &destination_record_values,
+		          source_record_values,
+		          &error );
+
+		if( evtx_test_malloc_attempts_before_fail != -1 )
+		{
+			evtx_test_malloc_attempts_before_fail = -1;
+
+			if( destination_record_values != NULL )
+			{
+				libevtx_record_values_free(
+				 &destination_record_values,
+				 NULL );
+			}
+		}
+		else
+		{
+			EVTX_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			EVTX_TEST_ASSERT_IS_NULL(
+			 "destination_record_values",
+			 destination_record_values );
+
+			EVTX_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+#endif /* defined( HAVE_EVTX_TEST_MEMORY ) */
 
 	/* Clean up
 	 */
@@ -416,20 +762,55 @@ on_error:
 	return( 0 );
 }
 
-/* Tests the libevtx_record_values_get_event_identifier function
+/* Tests the libevtx_record_values_read_header function
  * Returns 1 if successful or 0 if not
  */
-int evtx_test_record_values_get_event_identifier(
+int evtx_test_record_values_read_header(
      void )
 {
 	libcerror_error_t *error               = NULL;
+	libevtx_io_handle_t *io_handle         = NULL;
 	libevtx_record_values_t *record_values = NULL;
-	uint32_t event_identifier              = 0;
-	int event_identifier_is_set            = 0;
+	uint8_t *chunk_data                    = NULL;
+	void *memset_result                    = NULL;
+	size_t record_size                     = 0;
 	int result                             = 0;
 
 	/* Initialize test
 	 */
+	chunk_data = (uint8_t *) memory_allocate(
+	                          4096 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "chunk_data",
+	 chunk_data );
+
+	memset_result = memory_set(
+	                 chunk_data,
+	                 0,
+	                 4096 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	result = libevtx_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "io_handle",
+	 io_handle );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	result = libevtx_record_values_initialize(
 	          &record_values,
 	          &error );
@@ -449,27 +830,31 @@ int evtx_test_record_values_get_event_identifier(
 
 	/* Test regular cases
 	 */
-	result = libevtx_record_values_get_event_identifier(
+	result = libevtx_record_values_read_header(
 	          record_values,
-	          &event_identifier,
+	          io_handle,
+	          chunk_data,
+	          4096,
+	          512,
 	          &error );
 
-	EVTX_TEST_ASSERT_NOT_EQUAL_INT(
+	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 -1 );
+	 0 );
 
 	EVTX_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
 
-	event_identifier_is_set = result;
-
 	/* Test error cases
 	 */
-	result = libevtx_record_values_get_event_identifier(
+	result = libevtx_record_values_read_header(
 	          NULL,
-	          &event_identifier,
+	          io_handle,
+	          chunk_data,
+	          4096,
+	          512,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
@@ -484,25 +869,222 @@ int evtx_test_record_values_get_event_identifier(
 	libcerror_error_free(
 	 &error );
 
-	if( event_identifier_is_set != 0 )
-	{
-		result = libevtx_record_values_get_event_identifier(
-		          record_values,
-		          NULL,
-		          &error );
+	result = libevtx_record_values_read_header(
+	          record_values,
+	          NULL,
+	          chunk_data,
+	          4096,
+	          512,
+	          &error );
 
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
 
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
 
-		libcerror_error_free(
-		 &error );
-	}
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_read_header(
+	          record_values,
+	          io_handle,
+	          NULL,
+	          4096,
+	          512,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_read_header(
+	          record_values,
+	          io_handle,
+	          chunk_data,
+	          (size_t) SSIZE_MAX + 1,
+	          512,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_read_header(
+	          record_values,
+	          io_handle,
+	          chunk_data,
+	          4096,
+	          4096,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_read_header(
+	          record_values,
+	          io_handle,
+	          chunk_data,
+	          4096,
+	          4080,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test error case where signature is invalid
+	 */
+	chunk_data[ 512 ] = 0x99;
+
+	result = libevtx_record_values_read_header(
+	          record_values,
+	          io_handle,
+	          chunk_data,
+	          4096,
+	          512,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test error cases where record size or size copy is invalid
+	 */
+	result = evtx_test_data_build_record(
+	          chunk_data,
+	          4096,
+	          512,
+	          1,
+	          (uint64_t) 0x019db1ded53e8000ULL,
+	          EVTX_TEST_RECORD_MODE_MINIMAL,
+	          &record_size,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( chunk_data[ 516 ] ),
+	 8 );
+
+	result = libevtx_record_values_read_header(
+	          record_values,
+	          io_handle,
+	          chunk_data,
+	          4096,
+	          512,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( chunk_data[ 516 ] ),
+	 (uint32_t) record_size );
+
+	chunk_data[ 512 + record_size - 4 ] ^= 0xff;
+
+	result = libevtx_record_values_read_header(
+	          record_values,
+	          io_handle,
+	          chunk_data,
+	          4096,
+	          512,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test regular case with valid record header
+	 */
+	chunk_data[ 512 + record_size - 4 ] ^= 0xff;
+
+	result = libevtx_record_values_read_header(
+	          record_values,
+	          io_handle,
+	          chunk_data,
+	          4096,
+	          512,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	/* Clean up
 	 */
 	result = libevtx_record_values_free(
@@ -522,6 +1104,26 @@ int evtx_test_record_values_get_event_identifier(
 	 "error",
 	 error );
 
+	result = libevtx_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "io_handle",
+	 io_handle );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	memory_free(
+	 chunk_data );
+
 	return( 1 );
 
 on_error:
@@ -535,6 +1137,486 @@ on_error:
 		libevtx_record_values_free(
 		 &record_values,
 		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		libevtx_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	if( chunk_data != NULL )
+	{
+		memory_free(
+		 chunk_data );
+	}
+	return( 0 );
+}
+
+/* Tests the libevtx_record_values_read_xml_document function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_read_xml_document(
+     void )
+{
+	libcerror_error_t *error               = NULL;
+	libevtx_io_handle_t *io_handle         = NULL;
+	libevtx_record_values_t *record_values = NULL;
+	uint8_t *chunk_data                    = NULL;
+	void *memset_result                    = NULL;
+	size_t record_size                     = 0;
+	int result                             = 0;
+
+	/* Initialize test
+	 */
+	chunk_data = (uint8_t *) memory_allocate(
+	                          4096 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "chunk_data",
+	 chunk_data );
+
+	memset_result = memory_set(
+	                 chunk_data,
+	                 0,
+	                 4096 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	result = evtx_test_data_build_record(
+	          chunk_data,
+	          4096,
+	          512,
+	          1,
+	          (uint64_t) 0x019db1ded53e8000ULL,
+	          EVTX_TEST_RECORD_MODE_MINIMAL,
+	          &record_size,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "io_handle",
+	 io_handle );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_record_values_initialize(
+	          &record_values,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "record_values",
+	 record_values );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_record_values_read_header(
+	          record_values,
+	          io_handle,
+	          chunk_data,
+	          4096,
+	          512,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libevtx_record_values_read_xml_document(
+	          NULL,
+	          io_handle,
+	          chunk_data,
+	          4096,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_read_xml_document(
+	          record_values,
+	          NULL,
+	          chunk_data,
+	          4096,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_read_xml_document(
+	          record_values,
+	          io_handle,
+	          NULL,
+	          4096,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_read_xml_document(
+	          record_values,
+	          io_handle,
+	          chunk_data,
+	          (size_t) SSIZE_MAX + 1,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_read_xml_document(
+	          record_values,
+	          io_handle,
+	          chunk_data,
+	          500,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_read_xml_document(
+	          record_values,
+	          io_handle,
+	          chunk_data,
+	          530,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_read_xml_document(
+	          record_values,
+	          io_handle,
+	          chunk_data,
+	          512 + record_size - 16,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test error case where XML document data is invalid
+	 */
+	chunk_data[ 512 + 24 ] = 0xff;
+
+	result = libevtx_record_values_read_xml_document(
+	          record_values,
+	          io_handle,
+	          chunk_data,
+	          4096,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test regular cases
+	 */
+	chunk_data[ 512 + 24 ] = 0x0f;
+
+	result = libevtx_record_values_read_xml_document(
+	          record_values,
+	          io_handle,
+	          chunk_data,
+	          4096,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error case where XML document is already set
+	 */
+	result = libevtx_record_values_read_xml_document(
+	          record_values,
+	          io_handle,
+	          chunk_data,
+	          4096,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libevtx_record_values_free(
+	          &record_values,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "record_values",
+	 record_values );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "io_handle",
+	 io_handle );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	memory_free(
+	 chunk_data );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( record_values != NULL )
+	{
+		libevtx_record_values_free(
+		 &record_values,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		libevtx_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	if( chunk_data != NULL )
+	{
+		memory_free(
+		 chunk_data );
+	}
+	return( 0 );
+}
+
+/* Tests the libevtx_record_values_get_event_identifier function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_get_event_identifier(
+     libevtx_record_values_t *record_values,
+     libevtx_record_values_t *empty_record_values )
+{
+	libcerror_error_t *error  = NULL;
+	uint32_t event_identifier = 0;
+	int pass                  = 0;
+	int result                = 0;
+
+	/* Test regular cases (cold lookup and cached lookup)
+	 */
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_event_identifier(
+		          record_values,
+		          &event_identifier,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_EQUAL_UINT32(
+		 "event_identifier",
+		 event_identifier,
+		 1000 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	/* Test error cases
+	 */
+	result = libevtx_record_values_get_event_identifier(
+	          NULL,
+	          &event_identifier,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_event_identifier(
+	          empty_record_values,
+	          &event_identifier,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_event_identifier(
+	          record_values,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
 	}
 	return( 0 );
 }
@@ -543,18 +1625,64 @@ on_error:
  * Returns 1 if successful or 0 if not
  */
 int evtx_test_record_values_get_event_identifier_qualifiers(
-     void )
+     libevtx_record_values_t *record_values,
+     libevtx_record_values_t *minimal_record_values,
+     libevtx_record_values_t *empty_record_values )
 {
-	libcerror_error_t *error               = NULL;
-	libevtx_record_values_t *record_values = NULL;
-	uint32_t event_identifier_qualifiers   = 0;
-	int event_identifier_qualifiers_is_set = 0;
-	int result                             = 0;
+	libcerror_error_t *error                       = NULL;
+	libevtx_io_handle_t *utf16_io_handle           = NULL;
+	libevtx_record_values_t *utf16_record_values   = NULL;
+	uint8_t *utf16_chunk_data                      = NULL;
+	uint32_t event_identifier_qualifiers           = 0;
+	int pass                                       = 0;
+	int result                                     = 0;
 
-	/* Initialize test
+	/* Test regular cases (cold lookup and cached lookup)
 	 */
-	result = libevtx_record_values_initialize(
-	          &record_values,
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_event_identifier_qualifiers(
+		          record_values,
+		          &event_identifier_qualifiers,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_EQUAL_UINT32(
+		 "event_identifier_qualifiers",
+		 event_identifier_qualifiers,
+		 16384 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = libevtx_record_values_get_event_identifier_qualifiers(
+	          minimal_record_values,
+	          &event_identifier_qualifiers,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test UTF-16 string Qualifiers attribute
+	 */
+	result = evtx_test_record_values_open_source(
+	          EVTX_TEST_RECORD_MODE_UTF16_QUALIFIERS,
+	          &utf16_chunk_data,
+	          &utf16_io_handle,
+	          &utf16_record_values,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
@@ -563,30 +1691,50 @@ int evtx_test_record_values_get_event_identifier_qualifiers(
 	 1 );
 
 	EVTX_TEST_ASSERT_IS_NOT_NULL(
-	 "record_values",
-	 record_values );
+	 "utf16_record_values",
+	 utf16_record_values );
 
 	EVTX_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
 
-	/* Test regular cases
-	 */
 	result = libevtx_record_values_get_event_identifier_qualifiers(
-	          record_values,
+	          utf16_record_values,
 	          &event_identifier_qualifiers,
 	          &error );
 
-	EVTX_TEST_ASSERT_NOT_EQUAL_INT(
+	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 -1 );
+	 1 );
+
+	EVTX_TEST_ASSERT_EQUAL_UINT32(
+	 "event_identifier_qualifiers",
+	 event_identifier_qualifiers,
+	 5 );
 
 	EVTX_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
 
-	event_identifier_qualifiers_is_set = result;
+	result = evtx_test_record_values_close_source(
+	          &utf16_chunk_data,
+	          &utf16_io_handle,
+	          &utf16_record_values,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "utf16_record_values",
+	 utf16_record_values );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	/* Test error cases
 	 */
@@ -607,43 +1755,39 @@ int evtx_test_record_values_get_event_identifier_qualifiers(
 	libcerror_error_free(
 	 &error );
 
-	if( event_identifier_qualifiers_is_set != 0 )
-	{
-		result = libevtx_record_values_get_event_identifier_qualifiers(
-		          record_values,
-		          NULL,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-	}
-	/* Clean up
-	 */
-	result = libevtx_record_values_free(
-	          &record_values,
+	result = libevtx_record_values_get_event_identifier_qualifiers(
+	          empty_record_values,
+	          &event_identifier_qualifiers,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
+	 -1 );
 
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
 	 "error",
 	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_event_identifier_qualifiers(
+	          record_values,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
 
 	return( 1 );
 
@@ -653,11 +1797,344 @@ on_error:
 		libcerror_error_free(
 		 &error );
 	}
-	if( record_values != NULL )
+	evtx_test_record_values_close_source(
+	 &utf16_chunk_data,
+	 &utf16_io_handle,
+	 &utf16_record_values,
+	 NULL );
+
+	return( 0 );
+}
+
+/* Tests the libevtx_record_values_get_event_version function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_get_event_version(
+     libevtx_record_values_t *record_values,
+     libevtx_record_values_t *minimal_record_values,
+     libevtx_record_values_t *empty_record_values )
+{
+	libcerror_error_t *error = NULL;
+	uint8_t event_version    = 0;
+	int pass                 = 0;
+	int result               = 0;
+
+	/* Test regular cases (cold lookup and cached lookup)
+	 */
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
 	{
-		libevtx_record_values_free(
-		 &record_values,
-		 NULL );
+		result = libevtx_record_values_get_event_version(
+		          record_values,
+		          &event_version,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_EQUAL_UINT8(
+		 "event_version",
+		 event_version,
+		 2 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = libevtx_record_values_get_event_version(
+	          minimal_record_values,
+	          &event_version,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libevtx_record_values_get_event_version(
+	          NULL,
+	          &event_version,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_event_version(
+	          empty_record_values,
+	          &event_version,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_event_version(
+	          record_values,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libevtx_record_values_get_creation_time function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_get_creation_time(
+     libevtx_record_values_t *record_values,
+     libevtx_record_values_t *minimal_record_values,
+     libevtx_record_values_t *empty_record_values )
+{
+	libcerror_error_t *error = NULL;
+	uint64_t creation_time   = 0;
+	int pass                 = 0;
+	int result               = 0;
+
+	/* Test regular cases (cold lookup and cached lookup)
+	 */
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_creation_time(
+		          record_values,
+		          &creation_time,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_EQUAL_UINT64(
+		 "creation_time",
+		 creation_time,
+		 (uint64_t) 0x019db1ded53e8000ULL );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = libevtx_record_values_get_creation_time(
+	          minimal_record_values,
+	          &creation_time,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libevtx_record_values_get_creation_time(
+	          NULL,
+	          &creation_time,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_creation_time(
+	          empty_record_values,
+	          &creation_time,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_creation_time(
+	          record_values,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libevtx_record_values_get_written_time function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_get_written_time(
+     libevtx_record_values_t *record_values,
+     libevtx_record_values_t *empty_record_values )
+{
+	libcerror_error_t *error = NULL;
+	uint64_t written_time    = 0;
+	int pass                 = 0;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_written_time(
+		          record_values,
+		          &written_time,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_EQUAL_UINT64(
+		 "written_time",
+		 written_time,
+		 (uint64_t) 0x019db1ded53e8000ULL );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	/* Test error cases
+	 */
+	result = libevtx_record_values_get_written_time(
+	          NULL,
+	          &written_time,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_written_time(
+	          empty_record_values,
+	          &written_time,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_written_time(
+	          record_values,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
 	}
 	return( 0 );
 }
@@ -666,179 +2143,44 @@ on_error:
  * Returns 1 if successful or 0 if not
  */
 int evtx_test_record_values_get_event_level(
-     void )
+     libevtx_record_values_t *record_values,
+     libevtx_record_values_t *empty_record_values )
 {
-	libcerror_error_t *error               = NULL;
-	libevtx_record_values_t *record_values = NULL;
-	uint8_t event_level                    = 0;
-	int event_level_is_set                 = 0;
-	int result                             = 0;
+	libcerror_error_t *error = NULL;
+	uint8_t event_level      = 0;
+	int pass                 = 0;
+	int result               = 0;
 
-	/* Initialize test
+	/* Test regular cases (cold lookup and cached lookup)
 	 */
-	result = libevtx_record_values_initialize(
-	          &record_values,
-	          &error );
-
-	EVTX_TEST_ASSERT_EQUAL_INT(
-	 "result",
-	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NOT_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	/* Test regular cases
-	 */
-	result = libevtx_record_values_get_event_level(
-	          record_values,
-	          &event_level,
-	          &error );
-
-	EVTX_TEST_ASSERT_NOT_EQUAL_INT(
-	 "result",
-	 result,
-	 -1 );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	event_level_is_set = result;
-
-	/* Test error cases
-	 */
-	result = libevtx_record_values_get_event_level(
-	          NULL,
-	          &event_level,
-	          &error );
-
-	EVTX_TEST_ASSERT_EQUAL_INT(
-	 "result",
-	 result,
-	 -1 );
-
-	EVTX_TEST_ASSERT_IS_NOT_NULL(
-	 "error",
-	 error );
-
-	libcerror_error_free(
-	 &error );
-
-	if( event_level_is_set != 0 )
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
 	{
 		result = libevtx_record_values_get_event_level(
 		          record_values,
-		          NULL,
+		          &event_level,
 		          &error );
 
 		EVTX_TEST_ASSERT_EQUAL_INT(
 		 "result",
 		 result,
-		 -1 );
+		 1 );
 
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
+		EVTX_TEST_ASSERT_EQUAL_UINT8(
+		 "event_level",
+		 event_level,
+		 4 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
 		 "error",
 		 error );
-
-		libcerror_error_free(
-		 &error );
 	}
-	/* Clean up
-	 */
-	result = libevtx_record_values_free(
-	          &record_values,
-	          &error );
-
-	EVTX_TEST_ASSERT_EQUAL_INT(
-	 "result",
-	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	return( 1 );
-
-on_error:
-	if( error != NULL )
-	{
-		libcerror_error_free(
-		 &error );
-	}
-	if( record_values != NULL )
-	{
-		libevtx_record_values_free(
-		 &record_values,
-		 NULL );
-	}
-	return( 0 );
-}
-
-/* Tests the libevtx_record_values_get_utf8_provider_identifier_size function
- * Returns 1 if successful or 0 if not
- */
-int evtx_test_record_values_get_utf8_provider_identifier_size(
-     void )
-{
-	libcerror_error_t *error                 = NULL;
-	libevtx_record_values_t *record_values   = NULL;
-	size_t utf8_provider_identifier_size     = 0;
-	int result                               = 0;
-	int utf8_provider_identifier_size_is_set = 0;
-
-	/* Initialize test
-	 */
-	result = libevtx_record_values_initialize(
-	          &record_values,
-	          &error );
-
-	EVTX_TEST_ASSERT_EQUAL_INT(
-	 "result",
-	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NOT_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	/* Test regular cases
-	 */
-	result = libevtx_record_values_get_utf8_provider_identifier_size(
-	          record_values,
-	          &utf8_provider_identifier_size,
-	          &error );
-
-	EVTX_TEST_ASSERT_NOT_EQUAL_INT(
-	 "result",
-	 result,
-	 -1 );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	utf8_provider_identifier_size_is_set = result;
-
 	/* Test error cases
 	 */
-	result = libevtx_record_values_get_utf8_provider_identifier_size(
+	result = libevtx_record_values_get_event_level(
 	          NULL,
-	          &utf8_provider_identifier_size,
+	          &event_level,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
@@ -853,118 +2195,9 @@ int evtx_test_record_values_get_utf8_provider_identifier_size(
 	libcerror_error_free(
 	 &error );
 
-	if( utf8_provider_identifier_size_is_set != 0 )
-	{
-		result = libevtx_record_values_get_utf8_provider_identifier_size(
-		          record_values,
-		          NULL,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-	}
-	/* Clean up
-	 */
-	result = libevtx_record_values_free(
-	          &record_values,
-	          &error );
-
-	EVTX_TEST_ASSERT_EQUAL_INT(
-	 "result",
-	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	return( 1 );
-
-on_error:
-	if( error != NULL )
-	{
-		libcerror_error_free(
-		 &error );
-	}
-	if( record_values != NULL )
-	{
-		libevtx_record_values_free(
-		 &record_values,
-		 NULL );
-	}
-	return( 0 );
-}
-
-/* Tests the libevtx_record_values_get_utf8_provider_identifier function
- * Returns 1 if successful or 0 if not
- */
-int evtx_test_record_values_get_utf8_provider_identifier(
-     void )
-{
-	uint8_t utf8_provider_identifier[ 512 ];
-
-	libcerror_error_t *error               = NULL;
-	libevtx_record_values_t *record_values = NULL;
-	int result                             = 0;
-	int utf8_provider_identifier_is_set    = 0;
-
-	/* Initialize test
-	 */
-	result = libevtx_record_values_initialize(
-	          &record_values,
-	          &error );
-
-	EVTX_TEST_ASSERT_EQUAL_INT(
-	 "result",
-	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NOT_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	/* Test regular cases
-	 */
-	result = libevtx_record_values_get_utf8_provider_identifier(
-	          record_values,
-	          utf8_provider_identifier,
-	          512,
-	          &error );
-
-	EVTX_TEST_ASSERT_NOT_EQUAL_INT(
-	 "result",
-	 result,
-	 -1 );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	utf8_provider_identifier_is_set = result;
-
-	/* Test error cases
-	 */
-	result = libevtx_record_values_get_utf8_provider_identifier(
-	          NULL,
-	          utf8_provider_identifier,
-	          512,
+	result = libevtx_record_values_get_event_level(
+	          empty_record_values,
+	          &event_level,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
@@ -979,152 +2212,9 @@ int evtx_test_record_values_get_utf8_provider_identifier(
 	libcerror_error_free(
 	 &error );
 
-	if( utf8_provider_identifier_is_set != 0 )
-	{
-		result = libevtx_record_values_get_utf8_provider_identifier(
-		          record_values,
-		          NULL,
-		          512,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-
-		result = libevtx_record_values_get_utf8_provider_identifier(
-		          record_values,
-		          utf8_provider_identifier,
-		          0,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-
-		result = libevtx_record_values_get_utf8_provider_identifier(
-		          record_values,
-		          utf8_provider_identifier,
-		          (size_t) SSIZE_MAX + 1,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-	}
-	/* Clean up
-	 */
-	result = libevtx_record_values_free(
-	          &record_values,
-	          &error );
-
-	EVTX_TEST_ASSERT_EQUAL_INT(
-	 "result",
-	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	return( 1 );
-
-on_error:
-	if( error != NULL )
-	{
-		libcerror_error_free(
-		 &error );
-	}
-	if( record_values != NULL )
-	{
-		libevtx_record_values_free(
-		 &record_values,
-		 NULL );
-	}
-	return( 0 );
-}
-
-/* Tests the libevtx_record_values_get_utf16_provider_identifier_size function
- * Returns 1 if successful or 0 if not
- */
-int evtx_test_record_values_get_utf16_provider_identifier_size(
-     void )
-{
-	libcerror_error_t *error                  = NULL;
-	libevtx_record_values_t *record_values    = NULL;
-	size_t utf16_provider_identifier_size     = 0;
-	int result                                = 0;
-	int utf16_provider_identifier_size_is_set = 0;
-
-	/* Initialize test
-	 */
-	result = libevtx_record_values_initialize(
-	          &record_values,
-	          &error );
-
-	EVTX_TEST_ASSERT_EQUAL_INT(
-	 "result",
-	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NOT_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	/* Test regular cases
-	 */
-	result = libevtx_record_values_get_utf16_provider_identifier_size(
+	result = libevtx_record_values_get_event_level(
 	          record_values,
-	          &utf16_provider_identifier_size,
-	          &error );
-
-	EVTX_TEST_ASSERT_NOT_EQUAL_INT(
-	 "result",
-	 result,
-	 -1 );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	utf16_provider_identifier_size_is_set = result;
-
-	/* Test error cases
-	 */
-	result = libevtx_record_values_get_utf16_provider_identifier_size(
 	          NULL,
-	          &utf16_provider_identifier_size,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
@@ -1139,44 +2229,6 @@ int evtx_test_record_values_get_utf16_provider_identifier_size(
 	libcerror_error_free(
 	 &error );
 
-	if( utf16_provider_identifier_size_is_set != 0 )
-	{
-		result = libevtx_record_values_get_utf16_provider_identifier_size(
-		          record_values,
-		          NULL,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-	}
-	/* Clean up
-	 */
-	result = libevtx_record_values_free(
-	          &record_values,
-	          &error );
-
-	EVTX_TEST_ASSERT_EQUAL_INT(
-	 "result",
-	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
 	return( 1 );
 
 on_error:
@@ -1184,175 +2236,6 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
-	}
-	if( record_values != NULL )
-	{
-		libevtx_record_values_free(
-		 &record_values,
-		 NULL );
-	}
-	return( 0 );
-}
-
-/* Tests the libevtx_record_values_get_utf16_provider_identifier function
- * Returns 1 if successful or 0 if not
- */
-int evtx_test_record_values_get_utf16_provider_identifier(
-     void )
-{
-	uint16_t utf16_provider_identifier[ 512 ];
-
-	libcerror_error_t *error               = NULL;
-	libevtx_record_values_t *record_values = NULL;
-	int result                             = 0;
-	int utf16_provider_identifier_is_set   = 0;
-
-	/* Initialize test
-	 */
-	result = libevtx_record_values_initialize(
-	          &record_values,
-	          &error );
-
-	EVTX_TEST_ASSERT_EQUAL_INT(
-	 "result",
-	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NOT_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	/* Test regular cases
-	 */
-	result = libevtx_record_values_get_utf16_provider_identifier(
-	          record_values,
-	          utf16_provider_identifier,
-	          512,
-	          &error );
-
-	EVTX_TEST_ASSERT_NOT_EQUAL_INT(
-	 "result",
-	 result,
-	 -1 );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	utf16_provider_identifier_is_set = result;
-
-	/* Test error cases
-	 */
-	result = libevtx_record_values_get_utf16_provider_identifier(
-	          NULL,
-	          utf16_provider_identifier,
-	          512,
-	          &error );
-
-	EVTX_TEST_ASSERT_EQUAL_INT(
-	 "result",
-	 result,
-	 -1 );
-
-	EVTX_TEST_ASSERT_IS_NOT_NULL(
-	 "error",
-	 error );
-
-	libcerror_error_free(
-	 &error );
-
-	if( utf16_provider_identifier_is_set != 0 )
-	{
-		result = libevtx_record_values_get_utf16_provider_identifier(
-		          record_values,
-		          NULL,
-		          512,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-
-		result = libevtx_record_values_get_utf16_provider_identifier(
-		          record_values,
-		          utf16_provider_identifier,
-		          0,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-
-		result = libevtx_record_values_get_utf16_provider_identifier(
-		          record_values,
-		          utf16_provider_identifier,
-		          (size_t) SSIZE_MAX + 1,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-	}
-	/* Clean up
-	 */
-	result = libevtx_record_values_free(
-	          &record_values,
-	          &error );
-
-	EVTX_TEST_ASSERT_EQUAL_INT(
-	 "result",
-	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	return( 1 );
-
-on_error:
-	if( error != NULL )
-	{
-		libcerror_error_free(
-		 &error );
-	}
-	if( record_values != NULL )
-	{
-		libevtx_record_values_free(
-		 &record_values,
-		 NULL );
 	}
 	return( 0 );
 }
@@ -1361,56 +2244,54 @@ on_error:
  * Returns 1 if successful or 0 if not
  */
 int evtx_test_record_values_get_utf8_source_name_size(
-     void )
+     libevtx_record_values_t *record_values,
+     libevtx_record_values_t *minimal_record_values,
+     libevtx_record_values_t *empty_record_values )
 {
-	libcerror_error_t *error               = NULL;
-	libevtx_record_values_t *record_values = NULL;
-	size_t utf8_source_name_size           = 0;
-	int result                             = 0;
-	int utf8_source_name_size_is_set       = 0;
+	libcerror_error_t *error = NULL;
+	size_t utf8_string_size  = 0;
+	int pass                 = 0;
+	int result               = 0;
 
-	/* Initialize test
+	/* Test regular cases (cold lookup and cached lookup)
 	 */
-	result = libevtx_record_values_initialize(
-	          &record_values,
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf8_source_name_size(
+		          record_values,
+		          &utf8_string_size,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = libevtx_record_values_get_utf8_source_name_size(
+	          minimal_record_values,
+	          &utf8_string_size,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NOT_NULL(
-	 "record_values",
-	 record_values );
+	 0 );
 
 	EVTX_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
-
-	/* Test regular cases
-	 */
-	result = libevtx_record_values_get_utf8_source_name_size(
-	          record_values,
-	          &utf8_source_name_size,
-	          &error );
-
-	EVTX_TEST_ASSERT_NOT_EQUAL_INT(
-	 "result",
-	 result,
-	 -1 );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	utf8_source_name_size_is_set = result;
 
 	/* Test error cases
 	 */
 	result = libevtx_record_values_get_utf8_source_name_size(
 	          NULL,
-	          &utf8_source_name_size,
+	          &utf8_string_size,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
@@ -1425,43 +2306,39 @@ int evtx_test_record_values_get_utf8_source_name_size(
 	libcerror_error_free(
 	 &error );
 
-	if( utf8_source_name_size_is_set != 0 )
-	{
-		result = libevtx_record_values_get_utf8_source_name_size(
-		          record_values,
-		          NULL,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-	}
-	/* Clean up
-	 */
-	result = libevtx_record_values_free(
-	          &record_values,
+	result = libevtx_record_values_get_utf8_source_name_size(
+	          empty_record_values,
+	          &utf8_string_size,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
+	 -1 );
 
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
 	 "error",
 	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf8_source_name_size(
+	          record_values,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
 
 	return( 1 );
 
@@ -1470,12 +2347,6 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
-	}
-	if( record_values != NULL )
-	{
-		libevtx_record_values_free(
-		 &record_values,
-		 NULL );
 	}
 	return( 0 );
 }
@@ -1484,59 +2355,58 @@ on_error:
  * Returns 1 if successful or 0 if not
  */
 int evtx_test_record_values_get_utf8_source_name(
-     void )
+     libevtx_record_values_t *record_values,
+     libevtx_record_values_t *minimal_record_values,
+     libevtx_record_values_t *empty_record_values )
 {
-	uint8_t utf8_source_name[ 512 ];
+	uint8_t utf8_string[ 64 ];
 
-	libcerror_error_t *error               = NULL;
-	libevtx_record_values_t *record_values = NULL;
-	int result                             = 0;
-	int utf8_source_name_is_set            = 0;
+	libcerror_error_t *error = NULL;
+	int pass                 = 0;
+	int result               = 0;
 
-	/* Initialize test
+	/* Test regular cases
 	 */
-	result = libevtx_record_values_initialize(
-	          &record_values,
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf8_source_name(
+		          record_values,
+		          utf8_string,
+		          64,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = libevtx_record_values_get_utf8_source_name(
+	          minimal_record_values,
+	          utf8_string,
+	          64,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NOT_NULL(
-	 "record_values",
-	 record_values );
+	 0 );
 
 	EVTX_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
-
-	/* Test regular cases
-	 */
-	result = libevtx_record_values_get_utf8_source_name(
-	          record_values,
-	          utf8_source_name,
-	          512,
-	          &error );
-
-	EVTX_TEST_ASSERT_NOT_EQUAL_INT(
-	 "result",
-	 result,
-	 -1 );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	utf8_source_name_is_set = result;
 
 	/* Test error cases
 	 */
 	result = libevtx_record_values_get_utf8_source_name(
 	          NULL,
-	          utf8_source_name,
-	          512,
+	          utf8_string,
+	          64,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
@@ -1551,80 +2421,41 @@ int evtx_test_record_values_get_utf8_source_name(
 	libcerror_error_free(
 	 &error );
 
-	if( utf8_source_name_is_set != 0 )
-	{
-		result = libevtx_record_values_get_utf8_source_name(
-		          record_values,
-		          NULL,
-		          512,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-
-		result = libevtx_record_values_get_utf8_source_name(
-		          record_values,
-		          utf8_source_name,
-		          0,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-
-		result = libevtx_record_values_get_utf8_source_name(
-		          record_values,
-		          utf8_source_name,
-		          (size_t) SSIZE_MAX + 1,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-	}
-	/* Clean up
-	 */
-	result = libevtx_record_values_free(
-	          &record_values,
+	result = libevtx_record_values_get_utf8_source_name(
+	          empty_record_values,
+	          utf8_string,
+	          64,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
+	 -1 );
 
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
 	 "error",
 	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf8_source_name(
+	          record_values,
+	          utf8_string,
+	          1,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
 
 	return( 1 );
 
@@ -1633,12 +2464,6 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
-	}
-	if( record_values != NULL )
-	{
-		libevtx_record_values_free(
-		 &record_values,
-		 NULL );
 	}
 	return( 0 );
 }
@@ -1647,56 +2472,54 @@ on_error:
  * Returns 1 if successful or 0 if not
  */
 int evtx_test_record_values_get_utf16_source_name_size(
-     void )
+     libevtx_record_values_t *record_values,
+     libevtx_record_values_t *minimal_record_values,
+     libevtx_record_values_t *empty_record_values )
 {
-	libcerror_error_t *error               = NULL;
-	libevtx_record_values_t *record_values = NULL;
-	size_t utf16_source_name_size          = 0;
-	int result                             = 0;
-	int utf16_source_name_size_is_set      = 0;
+	libcerror_error_t *error = NULL;
+	size_t utf16_string_size = 0;
+	int pass                 = 0;
+	int result               = 0;
 
-	/* Initialize test
+	/* Test regular cases
 	 */
-	result = libevtx_record_values_initialize(
-	          &record_values,
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf16_source_name_size(
+		          record_values,
+		          &utf16_string_size,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = libevtx_record_values_get_utf16_source_name_size(
+	          minimal_record_values,
+	          &utf16_string_size,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NOT_NULL(
-	 "record_values",
-	 record_values );
+	 0 );
 
 	EVTX_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
-
-	/* Test regular cases
-	 */
-	result = libevtx_record_values_get_utf16_source_name_size(
-	          record_values,
-	          &utf16_source_name_size,
-	          &error );
-
-	EVTX_TEST_ASSERT_NOT_EQUAL_INT(
-	 "result",
-	 result,
-	 -1 );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	utf16_source_name_size_is_set = result;
 
 	/* Test error cases
 	 */
 	result = libevtx_record_values_get_utf16_source_name_size(
 	          NULL,
-	          &utf16_source_name_size,
+	          &utf16_string_size,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
@@ -1711,43 +2534,39 @@ int evtx_test_record_values_get_utf16_source_name_size(
 	libcerror_error_free(
 	 &error );
 
-	if( utf16_source_name_size_is_set != 0 )
-	{
-		result = libevtx_record_values_get_utf16_source_name_size(
-		          record_values,
-		          NULL,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-	}
-	/* Clean up
-	 */
-	result = libevtx_record_values_free(
-	          &record_values,
+	result = libevtx_record_values_get_utf16_source_name_size(
+	          empty_record_values,
+	          &utf16_string_size,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
+	 -1 );
 
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
 	 "error",
 	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf16_source_name_size(
+	          record_values,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
 
 	return( 1 );
 
@@ -1756,12 +2575,6 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
-	}
-	if( record_values != NULL )
-	{
-		libevtx_record_values_free(
-		 &record_values,
-		 NULL );
 	}
 	return( 0 );
 }
@@ -1770,59 +2583,58 @@ on_error:
  * Returns 1 if successful or 0 if not
  */
 int evtx_test_record_values_get_utf16_source_name(
-     void )
+     libevtx_record_values_t *record_values,
+     libevtx_record_values_t *minimal_record_values,
+     libevtx_record_values_t *empty_record_values )
 {
-	uint16_t utf16_source_name[ 512 ];
+	uint16_t utf16_string[ 64 ];
 
-	libcerror_error_t *error               = NULL;
-	libevtx_record_values_t *record_values = NULL;
-	int result                             = 0;
-	int utf16_source_name_is_set           = 0;
+	libcerror_error_t *error = NULL;
+	int pass                 = 0;
+	int result               = 0;
 
-	/* Initialize test
+	/* Test regular cases
 	 */
-	result = libevtx_record_values_initialize(
-	          &record_values,
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf16_source_name(
+		          record_values,
+		          utf16_string,
+		          64,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = libevtx_record_values_get_utf16_source_name(
+	          minimal_record_values,
+	          utf16_string,
+	          64,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NOT_NULL(
-	 "record_values",
-	 record_values );
+	 0 );
 
 	EVTX_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
-
-	/* Test regular cases
-	 */
-	result = libevtx_record_values_get_utf16_source_name(
-	          record_values,
-	          utf16_source_name,
-	          512,
-	          &error );
-
-	EVTX_TEST_ASSERT_NOT_EQUAL_INT(
-	 "result",
-	 result,
-	 -1 );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	utf16_source_name_is_set = result;
 
 	/* Test error cases
 	 */
 	result = libevtx_record_values_get_utf16_source_name(
 	          NULL,
-	          utf16_source_name,
-	          512,
+	          utf16_string,
+	          64,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
@@ -1837,80 +2649,41 @@ int evtx_test_record_values_get_utf16_source_name(
 	libcerror_error_free(
 	 &error );
 
-	if( utf16_source_name_is_set != 0 )
-	{
-		result = libevtx_record_values_get_utf16_source_name(
-		          record_values,
-		          NULL,
-		          512,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-
-		result = libevtx_record_values_get_utf16_source_name(
-		          record_values,
-		          utf16_source_name,
-		          0,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-
-		result = libevtx_record_values_get_utf16_source_name(
-		          record_values,
-		          utf16_source_name,
-		          (size_t) SSIZE_MAX + 1,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-	}
-	/* Clean up
-	 */
-	result = libevtx_record_values_free(
-	          &record_values,
+	result = libevtx_record_values_get_utf16_source_name(
+	          empty_record_values,
+	          utf16_string,
+	          64,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
+	 -1 );
 
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
 	 "error",
 	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf16_source_name(
+	          record_values,
+	          utf16_string,
+	          1,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
 
 	return( 1 );
 
@@ -1920,11 +2693,917 @@ on_error:
 		libcerror_error_free(
 		 &error );
 	}
-	if( record_values != NULL )
+	return( 0 );
+}
+
+/* Tests the libevtx_record_values_get_utf8_provider_identifier_size function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_get_utf8_provider_identifier_size(
+     libevtx_record_values_t *record_values,
+     libevtx_record_values_t *minimal_record_values,
+     libevtx_record_values_t *empty_record_values )
+{
+	libcerror_error_t *error = NULL;
+	size_t utf8_string_size  = 0;
+	int pass                 = 0;
+	int result               = 0;
+
+	/* Test regular cases (cold lookup and cached lookup)
+	 */
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
 	{
-		libevtx_record_values_free(
-		 &record_values,
-		 NULL );
+		result = libevtx_record_values_get_utf8_provider_identifier_size(
+		          record_values,
+		          &utf8_string_size,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = libevtx_record_values_get_utf8_provider_identifier_size(
+	          minimal_record_values,
+	          &utf8_string_size,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libevtx_record_values_get_utf8_provider_identifier_size(
+	          NULL,
+	          &utf8_string_size,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf8_provider_identifier_size(
+	          empty_record_values,
+	          &utf8_string_size,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf8_provider_identifier_size(
+	          record_values,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libevtx_record_values_get_utf8_provider_identifier function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_get_utf8_provider_identifier(
+     libevtx_record_values_t *record_values,
+     libevtx_record_values_t *minimal_record_values,
+     libevtx_record_values_t *empty_record_values )
+{
+	uint8_t utf8_string[ 64 ];
+
+	libcerror_error_t *error = NULL;
+	int pass                 = 0;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf8_provider_identifier(
+		          record_values,
+		          utf8_string,
+		          64,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = libevtx_record_values_get_utf8_provider_identifier(
+	          minimal_record_values,
+	          utf8_string,
+	          64,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libevtx_record_values_get_utf8_provider_identifier(
+	          NULL,
+	          utf8_string,
+	          64,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf8_provider_identifier(
+	          empty_record_values,
+	          utf8_string,
+	          64,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf8_provider_identifier(
+	          record_values,
+	          utf8_string,
+	          1,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libevtx_record_values_get_utf16_provider_identifier_size function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_get_utf16_provider_identifier_size(
+     libevtx_record_values_t *record_values,
+     libevtx_record_values_t *minimal_record_values,
+     libevtx_record_values_t *empty_record_values )
+{
+	libcerror_error_t *error = NULL;
+	size_t utf16_string_size = 0;
+	int pass                 = 0;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf16_provider_identifier_size(
+		          record_values,
+		          &utf16_string_size,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = libevtx_record_values_get_utf16_provider_identifier_size(
+	          minimal_record_values,
+	          &utf16_string_size,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libevtx_record_values_get_utf16_provider_identifier_size(
+	          NULL,
+	          &utf16_string_size,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf16_provider_identifier_size(
+	          empty_record_values,
+	          &utf16_string_size,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf16_provider_identifier_size(
+	          record_values,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libevtx_record_values_get_utf16_provider_identifier function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_get_utf16_provider_identifier(
+     libevtx_record_values_t *record_values,
+     libevtx_record_values_t *minimal_record_values,
+     libevtx_record_values_t *empty_record_values )
+{
+	uint16_t utf16_string[ 64 ];
+
+	libcerror_error_t *error = NULL;
+	int pass                 = 0;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf16_provider_identifier(
+		          record_values,
+		          utf16_string,
+		          64,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = libevtx_record_values_get_utf16_provider_identifier(
+	          minimal_record_values,
+	          utf16_string,
+	          64,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libevtx_record_values_get_utf16_provider_identifier(
+	          NULL,
+	          utf16_string,
+	          64,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf16_provider_identifier(
+	          empty_record_values,
+	          utf16_string,
+	          64,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf16_provider_identifier(
+	          record_values,
+	          utf16_string,
+	          1,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libevtx_record_values_get_utf8_channel_name_size function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_get_utf8_channel_name_size(
+     libevtx_record_values_t *record_values,
+     libevtx_record_values_t *minimal_record_values,
+     libevtx_record_values_t *empty_record_values )
+{
+	libcerror_error_t *error = NULL;
+	size_t utf8_string_size  = 0;
+	int pass                 = 0;
+	int result               = 0;
+
+	/* Test regular cases (cold lookup and cached lookup)
+	 */
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf8_channel_name_size(
+		          record_values,
+		          &utf8_string_size,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = libevtx_record_values_get_utf8_channel_name_size(
+	          minimal_record_values,
+	          &utf8_string_size,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libevtx_record_values_get_utf8_channel_name_size(
+	          NULL,
+	          &utf8_string_size,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf8_channel_name_size(
+	          empty_record_values,
+	          &utf8_string_size,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf8_channel_name_size(
+	          record_values,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libevtx_record_values_get_utf8_channel_name function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_get_utf8_channel_name(
+     libevtx_record_values_t *record_values,
+     libevtx_record_values_t *minimal_record_values,
+     libevtx_record_values_t *empty_record_values )
+{
+	uint8_t utf8_string[ 64 ];
+
+	libcerror_error_t *error = NULL;
+	int pass                 = 0;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf8_channel_name(
+		          record_values,
+		          utf8_string,
+		          64,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = libevtx_record_values_get_utf8_channel_name(
+	          minimal_record_values,
+	          utf8_string,
+	          64,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libevtx_record_values_get_utf8_channel_name(
+	          NULL,
+	          utf8_string,
+	          64,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf8_channel_name(
+	          empty_record_values,
+	          utf8_string,
+	          64,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf8_channel_name(
+	          record_values,
+	          utf8_string,
+	          1,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libevtx_record_values_get_utf16_channel_name_size function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_get_utf16_channel_name_size(
+     libevtx_record_values_t *record_values,
+     libevtx_record_values_t *minimal_record_values,
+     libevtx_record_values_t *empty_record_values )
+{
+	libcerror_error_t *error = NULL;
+	size_t utf16_string_size = 0;
+	int pass                 = 0;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf16_channel_name_size(
+		          record_values,
+		          &utf16_string_size,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = libevtx_record_values_get_utf16_channel_name_size(
+	          minimal_record_values,
+	          &utf16_string_size,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libevtx_record_values_get_utf16_channel_name_size(
+	          NULL,
+	          &utf16_string_size,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf16_channel_name_size(
+	          empty_record_values,
+	          &utf16_string_size,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf16_channel_name_size(
+	          record_values,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libevtx_record_values_get_utf16_channel_name function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_get_utf16_channel_name(
+     libevtx_record_values_t *record_values,
+     libevtx_record_values_t *minimal_record_values,
+     libevtx_record_values_t *empty_record_values )
+{
+	uint16_t utf16_string[ 64 ];
+
+	libcerror_error_t *error = NULL;
+	int pass                 = 0;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf16_channel_name(
+		          record_values,
+		          utf16_string,
+		          64,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = libevtx_record_values_get_utf16_channel_name(
+	          minimal_record_values,
+	          utf16_string,
+	          64,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libevtx_record_values_get_utf16_channel_name(
+	          NULL,
+	          utf16_string,
+	          64,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf16_channel_name(
+	          empty_record_values,
+	          utf16_string,
+	          64,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf16_channel_name(
+	          record_values,
+	          utf16_string,
+	          1,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
 	}
 	return( 0 );
 }
@@ -1933,56 +3612,54 @@ on_error:
  * Returns 1 if successful or 0 if not
  */
 int evtx_test_record_values_get_utf8_computer_name_size(
-     void )
+     libevtx_record_values_t *record_values,
+     libevtx_record_values_t *minimal_record_values,
+     libevtx_record_values_t *empty_record_values )
 {
-	libcerror_error_t *error               = NULL;
-	libevtx_record_values_t *record_values = NULL;
-	size_t utf8_computer_name_size         = 0;
-	int result                             = 0;
-	int utf8_computer_name_size_is_set     = 0;
+	libcerror_error_t *error = NULL;
+	size_t utf8_string_size  = 0;
+	int pass                 = 0;
+	int result               = 0;
 
-	/* Initialize test
+	/* Test regular cases (cold lookup and cached lookup)
 	 */
-	result = libevtx_record_values_initialize(
-	          &record_values,
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf8_computer_name_size(
+		          record_values,
+		          &utf8_string_size,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = libevtx_record_values_get_utf8_computer_name_size(
+	          minimal_record_values,
+	          &utf8_string_size,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NOT_NULL(
-	 "record_values",
-	 record_values );
+	 0 );
 
 	EVTX_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
-
-	/* Test regular cases
-	 */
-	result = libevtx_record_values_get_utf8_computer_name_size(
-	          record_values,
-	          &utf8_computer_name_size,
-	          &error );
-
-	EVTX_TEST_ASSERT_NOT_EQUAL_INT(
-	 "result",
-	 result,
-	 -1 );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	utf8_computer_name_size_is_set = result;
 
 	/* Test error cases
 	 */
 	result = libevtx_record_values_get_utf8_computer_name_size(
 	          NULL,
-	          &utf8_computer_name_size,
+	          &utf8_string_size,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
@@ -1997,43 +3674,39 @@ int evtx_test_record_values_get_utf8_computer_name_size(
 	libcerror_error_free(
 	 &error );
 
-	if( utf8_computer_name_size_is_set != 0 )
-	{
-		result = libevtx_record_values_get_utf8_computer_name_size(
-		          record_values,
-		          NULL,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-	}
-	/* Clean up
-	 */
-	result = libevtx_record_values_free(
-	          &record_values,
+	result = libevtx_record_values_get_utf8_computer_name_size(
+	          empty_record_values,
+	          &utf8_string_size,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
+	 -1 );
 
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
 	 "error",
 	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf8_computer_name_size(
+	          record_values,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
 
 	return( 1 );
 
@@ -2042,12 +3715,6 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
-	}
-	if( record_values != NULL )
-	{
-		libevtx_record_values_free(
-		 &record_values,
-		 NULL );
 	}
 	return( 0 );
 }
@@ -2056,59 +3723,58 @@ on_error:
  * Returns 1 if successful or 0 if not
  */
 int evtx_test_record_values_get_utf8_computer_name(
-     void )
+     libevtx_record_values_t *record_values,
+     libevtx_record_values_t *minimal_record_values,
+     libevtx_record_values_t *empty_record_values )
 {
-	uint8_t utf8_computer_name[ 512 ];
+	uint8_t utf8_string[ 64 ];
 
-	libcerror_error_t *error               = NULL;
-	libevtx_record_values_t *record_values = NULL;
-	int result                             = 0;
-	int utf8_computer_name_is_set          = 0;
+	libcerror_error_t *error = NULL;
+	int pass                 = 0;
+	int result               = 0;
 
-	/* Initialize test
+	/* Test regular cases
 	 */
-	result = libevtx_record_values_initialize(
-	          &record_values,
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf8_computer_name(
+		          record_values,
+		          utf8_string,
+		          64,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = libevtx_record_values_get_utf8_computer_name(
+	          minimal_record_values,
+	          utf8_string,
+	          64,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NOT_NULL(
-	 "record_values",
-	 record_values );
+	 0 );
 
 	EVTX_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
-
-	/* Test regular cases
-	 */
-	result = libevtx_record_values_get_utf8_computer_name(
-	          record_values,
-	          utf8_computer_name,
-	          512,
-	          &error );
-
-	EVTX_TEST_ASSERT_NOT_EQUAL_INT(
-	 "result",
-	 result,
-	 -1 );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	utf8_computer_name_is_set = result;
 
 	/* Test error cases
 	 */
 	result = libevtx_record_values_get_utf8_computer_name(
 	          NULL,
-	          utf8_computer_name,
-	          512,
+	          utf8_string,
+	          64,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
@@ -2123,80 +3789,41 @@ int evtx_test_record_values_get_utf8_computer_name(
 	libcerror_error_free(
 	 &error );
 
-	if( utf8_computer_name_is_set != 0 )
-	{
-		result = libevtx_record_values_get_utf8_computer_name(
-		          record_values,
-		          NULL,
-		          512,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-
-		result = libevtx_record_values_get_utf8_computer_name(
-		          record_values,
-		          utf8_computer_name,
-		          0,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-
-		result = libevtx_record_values_get_utf8_computer_name(
-		          record_values,
-		          utf8_computer_name,
-		          (size_t) SSIZE_MAX + 1,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-	}
-	/* Clean up
-	 */
-	result = libevtx_record_values_free(
-	          &record_values,
+	result = libevtx_record_values_get_utf8_computer_name(
+	          empty_record_values,
+	          utf8_string,
+	          64,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
+	 -1 );
 
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
 	 "error",
 	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf8_computer_name(
+	          record_values,
+	          utf8_string,
+	          1,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
 
 	return( 1 );
 
@@ -2205,12 +3832,6 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
-	}
-	if( record_values != NULL )
-	{
-		libevtx_record_values_free(
-		 &record_values,
-		 NULL );
 	}
 	return( 0 );
 }
@@ -2219,56 +3840,54 @@ on_error:
  * Returns 1 if successful or 0 if not
  */
 int evtx_test_record_values_get_utf16_computer_name_size(
-     void )
+     libevtx_record_values_t *record_values,
+     libevtx_record_values_t *minimal_record_values,
+     libevtx_record_values_t *empty_record_values )
 {
-	libcerror_error_t *error               = NULL;
-	libevtx_record_values_t *record_values = NULL;
-	size_t utf16_computer_name_size        = 0;
-	int result                             = 0;
-	int utf16_computer_name_size_is_set    = 0;
+	libcerror_error_t *error = NULL;
+	size_t utf16_string_size = 0;
+	int pass                 = 0;
+	int result               = 0;
 
-	/* Initialize test
+	/* Test regular cases
 	 */
-	result = libevtx_record_values_initialize(
-	          &record_values,
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf16_computer_name_size(
+		          record_values,
+		          &utf16_string_size,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = libevtx_record_values_get_utf16_computer_name_size(
+	          minimal_record_values,
+	          &utf16_string_size,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NOT_NULL(
-	 "record_values",
-	 record_values );
+	 0 );
 
 	EVTX_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
-
-	/* Test regular cases
-	 */
-	result = libevtx_record_values_get_utf16_computer_name_size(
-	          record_values,
-	          &utf16_computer_name_size,
-	          &error );
-
-	EVTX_TEST_ASSERT_NOT_EQUAL_INT(
-	 "result",
-	 result,
-	 -1 );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	utf16_computer_name_size_is_set = result;
 
 	/* Test error cases
 	 */
 	result = libevtx_record_values_get_utf16_computer_name_size(
 	          NULL,
-	          &utf16_computer_name_size,
+	          &utf16_string_size,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
@@ -2283,43 +3902,39 @@ int evtx_test_record_values_get_utf16_computer_name_size(
 	libcerror_error_free(
 	 &error );
 
-	if( utf16_computer_name_size_is_set != 0 )
-	{
-		result = libevtx_record_values_get_utf16_computer_name_size(
-		          record_values,
-		          NULL,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-	}
-	/* Clean up
-	 */
-	result = libevtx_record_values_free(
-	          &record_values,
+	result = libevtx_record_values_get_utf16_computer_name_size(
+	          empty_record_values,
+	          &utf16_string_size,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
+	 -1 );
 
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
 	 "error",
 	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf16_computer_name_size(
+	          record_values,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
 
 	return( 1 );
 
@@ -2328,12 +3943,6 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
-	}
-	if( record_values != NULL )
-	{
-		libevtx_record_values_free(
-		 &record_values,
-		 NULL );
 	}
 	return( 0 );
 }
@@ -2342,59 +3951,58 @@ on_error:
  * Returns 1 if successful or 0 if not
  */
 int evtx_test_record_values_get_utf16_computer_name(
-     void )
+     libevtx_record_values_t *record_values,
+     libevtx_record_values_t *minimal_record_values,
+     libevtx_record_values_t *empty_record_values )
 {
-	uint16_t utf16_computer_name[ 512 ];
+	uint16_t utf16_string[ 64 ];
 
-	libcerror_error_t *error               = NULL;
-	libevtx_record_values_t *record_values = NULL;
-	int result                             = 0;
-	int utf16_computer_name_is_set         = 0;
+	libcerror_error_t *error = NULL;
+	int pass                 = 0;
+	int result               = 0;
 
-	/* Initialize test
+	/* Test regular cases
 	 */
-	result = libevtx_record_values_initialize(
-	          &record_values,
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf16_computer_name(
+		          record_values,
+		          utf16_string,
+		          64,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = libevtx_record_values_get_utf16_computer_name(
+	          minimal_record_values,
+	          utf16_string,
+	          64,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NOT_NULL(
-	 "record_values",
-	 record_values );
+	 0 );
 
 	EVTX_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
-
-	/* Test regular cases
-	 */
-	result = libevtx_record_values_get_utf16_computer_name(
-	          record_values,
-	          utf16_computer_name,
-	          512,
-	          &error );
-
-	EVTX_TEST_ASSERT_NOT_EQUAL_INT(
-	 "result",
-	 result,
-	 -1 );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	utf16_computer_name_is_set = result;
 
 	/* Test error cases
 	 */
 	result = libevtx_record_values_get_utf16_computer_name(
 	          NULL,
-	          utf16_computer_name,
-	          512,
+	          utf16_string,
+	          64,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
@@ -2409,80 +4017,41 @@ int evtx_test_record_values_get_utf16_computer_name(
 	libcerror_error_free(
 	 &error );
 
-	if( utf16_computer_name_is_set != 0 )
-	{
-		result = libevtx_record_values_get_utf16_computer_name(
-		          record_values,
-		          NULL,
-		          512,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-
-		result = libevtx_record_values_get_utf16_computer_name(
-		          record_values,
-		          utf16_computer_name,
-		          0,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-
-		result = libevtx_record_values_get_utf16_computer_name(
-		          record_values,
-		          utf16_computer_name,
-		          (size_t) SSIZE_MAX + 1,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-	}
-	/* Clean up
-	 */
-	result = libevtx_record_values_free(
-	          &record_values,
+	result = libevtx_record_values_get_utf16_computer_name(
+	          empty_record_values,
+	          utf16_string,
+	          64,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
+	 -1 );
 
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
 	 "error",
 	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf16_computer_name(
+	          record_values,
+	          utf16_string,
+	          1,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
 
 	return( 1 );
 
@@ -2491,12 +4060,6 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
-	}
-	if( record_values != NULL )
-	{
-		libevtx_record_values_free(
-		 &record_values,
-		 NULL );
 	}
 	return( 0 );
 }
@@ -2505,56 +4068,54 @@ on_error:
  * Returns 1 if successful or 0 if not
  */
 int evtx_test_record_values_get_utf8_user_security_identifier_size(
-     void )
+     libevtx_record_values_t *record_values,
+     libevtx_record_values_t *minimal_record_values,
+     libevtx_record_values_t *empty_record_values )
 {
-	libcerror_error_t *error                      = NULL;
-	libevtx_record_values_t *record_values        = NULL;
-	size_t utf8_user_security_identifier_size     = 0;
-	int result                                    = 0;
-	int utf8_user_security_identifier_size_is_set = 0;
+	libcerror_error_t *error = NULL;
+	size_t utf8_string_size  = 0;
+	int pass                 = 0;
+	int result               = 0;
 
-	/* Initialize test
+	/* Test regular cases (cold lookup and cached lookup)
 	 */
-	result = libevtx_record_values_initialize(
-	          &record_values,
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf8_user_security_identifier_size(
+		          record_values,
+		          &utf8_string_size,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = libevtx_record_values_get_utf8_user_security_identifier_size(
+	          minimal_record_values,
+	          &utf8_string_size,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NOT_NULL(
-	 "record_values",
-	 record_values );
+	 0 );
 
 	EVTX_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
-
-	/* Test regular cases
-	 */
-	result = libevtx_record_values_get_utf8_user_security_identifier_size(
-	          record_values,
-	          &utf8_user_security_identifier_size,
-	          &error );
-
-	EVTX_TEST_ASSERT_NOT_EQUAL_INT(
-	 "result",
-	 result,
-	 -1 );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	utf8_user_security_identifier_size_is_set = result;
 
 	/* Test error cases
 	 */
 	result = libevtx_record_values_get_utf8_user_security_identifier_size(
 	          NULL,
-	          &utf8_user_security_identifier_size,
+	          &utf8_string_size,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
@@ -2569,43 +4130,39 @@ int evtx_test_record_values_get_utf8_user_security_identifier_size(
 	libcerror_error_free(
 	 &error );
 
-	if( utf8_user_security_identifier_size_is_set != 0 )
-	{
-		result = libevtx_record_values_get_utf8_user_security_identifier_size(
-		          record_values,
-		          NULL,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-	}
-	/* Clean up
-	 */
-	result = libevtx_record_values_free(
-	          &record_values,
+	result = libevtx_record_values_get_utf8_user_security_identifier_size(
+	          empty_record_values,
+	          &utf8_string_size,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
+	 -1 );
 
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
 	 "error",
 	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf8_user_security_identifier_size(
+	          record_values,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
 
 	return( 1 );
 
@@ -2614,12 +4171,6 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
-	}
-	if( record_values != NULL )
-	{
-		libevtx_record_values_free(
-		 &record_values,
-		 NULL );
 	}
 	return( 0 );
 }
@@ -2628,59 +4179,58 @@ on_error:
  * Returns 1 if successful or 0 if not
  */
 int evtx_test_record_values_get_utf8_user_security_identifier(
-     void )
+     libevtx_record_values_t *record_values,
+     libevtx_record_values_t *minimal_record_values,
+     libevtx_record_values_t *empty_record_values )
 {
-	uint8_t utf8_user_security_identifier[ 512 ];
+	uint8_t utf8_string[ 64 ];
 
-	libcerror_error_t *error                 = NULL;
-	libevtx_record_values_t *record_values   = NULL;
-	int result                               = 0;
-	int utf8_user_security_identifier_is_set = 0;
+	libcerror_error_t *error = NULL;
+	int pass                 = 0;
+	int result               = 0;
 
-	/* Initialize test
+	/* Test regular cases
 	 */
-	result = libevtx_record_values_initialize(
-	          &record_values,
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf8_user_security_identifier(
+		          record_values,
+		          utf8_string,
+		          64,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = libevtx_record_values_get_utf8_user_security_identifier(
+	          minimal_record_values,
+	          utf8_string,
+	          64,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NOT_NULL(
-	 "record_values",
-	 record_values );
+	 0 );
 
 	EVTX_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
-
-	/* Test regular cases
-	 */
-	result = libevtx_record_values_get_utf8_user_security_identifier(
-	          record_values,
-	          utf8_user_security_identifier,
-	          512,
-	          &error );
-
-	EVTX_TEST_ASSERT_NOT_EQUAL_INT(
-	 "result",
-	 result,
-	 -1 );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	utf8_user_security_identifier_is_set = result;
 
 	/* Test error cases
 	 */
 	result = libevtx_record_values_get_utf8_user_security_identifier(
 	          NULL,
-	          utf8_user_security_identifier,
-	          512,
+	          utf8_string,
+	          64,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
@@ -2695,80 +4245,41 @@ int evtx_test_record_values_get_utf8_user_security_identifier(
 	libcerror_error_free(
 	 &error );
 
-	if( utf8_user_security_identifier_is_set != 0 )
-	{
-		result = libevtx_record_values_get_utf8_user_security_identifier(
-		          record_values,
-		          NULL,
-		          512,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-
-		result = libevtx_record_values_get_utf8_user_security_identifier(
-		          record_values,
-		          utf8_user_security_identifier,
-		          0,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-
-		result = libevtx_record_values_get_utf8_user_security_identifier(
-		          record_values,
-		          utf8_user_security_identifier,
-		          (size_t) SSIZE_MAX + 1,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-	}
-	/* Clean up
-	 */
-	result = libevtx_record_values_free(
-	          &record_values,
+	result = libevtx_record_values_get_utf8_user_security_identifier(
+	          empty_record_values,
+	          utf8_string,
+	          64,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
+	 -1 );
 
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
 	 "error",
 	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf8_user_security_identifier(
+	          record_values,
+	          utf8_string,
+	          1,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
 
 	return( 1 );
 
@@ -2777,12 +4288,6 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
-	}
-	if( record_values != NULL )
-	{
-		libevtx_record_values_free(
-		 &record_values,
-		 NULL );
 	}
 	return( 0 );
 }
@@ -2791,56 +4296,54 @@ on_error:
  * Returns 1 if successful or 0 if not
  */
 int evtx_test_record_values_get_utf16_user_security_identifier_size(
-     void )
+     libevtx_record_values_t *record_values,
+     libevtx_record_values_t *minimal_record_values,
+     libevtx_record_values_t *empty_record_values )
 {
-	libcerror_error_t *error                       = NULL;
-	libevtx_record_values_t *record_values         = NULL;
-	size_t utf16_user_security_identifier_size     = 0;
-	int result                                     = 0;
-	int utf16_user_security_identifier_size_is_set = 0;
+	libcerror_error_t *error = NULL;
+	size_t utf16_string_size = 0;
+	int pass                 = 0;
+	int result               = 0;
 
-	/* Initialize test
+	/* Test regular cases
 	 */
-	result = libevtx_record_values_initialize(
-	          &record_values,
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf16_user_security_identifier_size(
+		          record_values,
+		          &utf16_string_size,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = libevtx_record_values_get_utf16_user_security_identifier_size(
+	          minimal_record_values,
+	          &utf16_string_size,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NOT_NULL(
-	 "record_values",
-	 record_values );
+	 0 );
 
 	EVTX_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
-
-	/* Test regular cases
-	 */
-	result = libevtx_record_values_get_utf16_user_security_identifier_size(
-	          record_values,
-	          &utf16_user_security_identifier_size,
-	          &error );
-
-	EVTX_TEST_ASSERT_NOT_EQUAL_INT(
-	 "result",
-	 result,
-	 -1 );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	utf16_user_security_identifier_size_is_set = result;
 
 	/* Test error cases
 	 */
 	result = libevtx_record_values_get_utf16_user_security_identifier_size(
 	          NULL,
-	          &utf16_user_security_identifier_size,
+	          &utf16_string_size,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
@@ -2855,43 +4358,39 @@ int evtx_test_record_values_get_utf16_user_security_identifier_size(
 	libcerror_error_free(
 	 &error );
 
-	if( utf16_user_security_identifier_size_is_set != 0 )
-	{
-		result = libevtx_record_values_get_utf16_user_security_identifier_size(
-		          record_values,
-		          NULL,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-	}
-	/* Clean up
-	 */
-	result = libevtx_record_values_free(
-	          &record_values,
+	result = libevtx_record_values_get_utf16_user_security_identifier_size(
+	          empty_record_values,
+	          &utf16_string_size,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
+	 -1 );
 
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
 	 "error",
 	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf16_user_security_identifier_size(
+	          record_values,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
 
 	return( 1 );
 
@@ -2900,12 +4399,6 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
-	}
-	if( record_values != NULL )
-	{
-		libevtx_record_values_free(
-		 &record_values,
-		 NULL );
 	}
 	return( 0 );
 }
@@ -2914,59 +4407,58 @@ on_error:
  * Returns 1 if successful or 0 if not
  */
 int evtx_test_record_values_get_utf16_user_security_identifier(
-     void )
+     libevtx_record_values_t *record_values,
+     libevtx_record_values_t *minimal_record_values,
+     libevtx_record_values_t *empty_record_values )
 {
-	uint16_t utf16_user_security_identifier[ 512 ];
+	uint16_t utf16_string[ 64 ];
 
-	libcerror_error_t *error                  = NULL;
-	libevtx_record_values_t *record_values    = NULL;
-	int result                                = 0;
-	int utf16_user_security_identifier_is_set = 0;
+	libcerror_error_t *error = NULL;
+	int pass                 = 0;
+	int result               = 0;
 
-	/* Initialize test
+	/* Test regular cases
 	 */
-	result = libevtx_record_values_initialize(
-	          &record_values,
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf16_user_security_identifier(
+		          record_values,
+		          utf16_string,
+		          64,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = libevtx_record_values_get_utf16_user_security_identifier(
+	          minimal_record_values,
+	          utf16_string,
+	          64,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NOT_NULL(
-	 "record_values",
-	 record_values );
+	 0 );
 
 	EVTX_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
-
-	/* Test regular cases
-	 */
-	result = libevtx_record_values_get_utf16_user_security_identifier(
-	          record_values,
-	          utf16_user_security_identifier,
-	          512,
-	          &error );
-
-	EVTX_TEST_ASSERT_NOT_EQUAL_INT(
-	 "result",
-	 result,
-	 -1 );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	utf16_user_security_identifier_is_set = result;
 
 	/* Test error cases
 	 */
 	result = libevtx_record_values_get_utf16_user_security_identifier(
 	          NULL,
-	          utf16_user_security_identifier,
-	          512,
+	          utf16_string,
+	          64,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
@@ -2981,80 +4473,41 @@ int evtx_test_record_values_get_utf16_user_security_identifier(
 	libcerror_error_free(
 	 &error );
 
-	if( utf16_user_security_identifier_is_set != 0 )
-	{
-		result = libevtx_record_values_get_utf16_user_security_identifier(
-		          record_values,
-		          NULL,
-		          512,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-
-		result = libevtx_record_values_get_utf16_user_security_identifier(
-		          record_values,
-		          utf16_user_security_identifier,
-		          0,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-
-		result = libevtx_record_values_get_utf16_user_security_identifier(
-		          record_values,
-		          utf16_user_security_identifier,
-		          (size_t) SSIZE_MAX + 1,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-	}
-	/* Clean up
-	 */
-	result = libevtx_record_values_free(
-	          &record_values,
+	result = libevtx_record_values_get_utf16_user_security_identifier(
+	          empty_record_values,
+	          utf16_string,
+	          64,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
+	 -1 );
 
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
 	 "error",
 	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf16_user_security_identifier(
+	          record_values,
+	          utf16_string,
+	          1,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
 
 	return( 1 );
 
@@ -3064,11 +4517,962 @@ on_error:
 		libcerror_error_free(
 		 &error );
 	}
-	if( record_values != NULL )
+	return( 0 );
+}
+
+/* Tests the libevtx_record_values_get_number_of_strings function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_get_number_of_strings(
+     libevtx_record_values_t *record_values,
+     libevtx_io_handle_t *io_handle,
+     libevtx_record_values_t *empty_record_values )
+{
+	libcerror_error_t *error                        = NULL;
+	libevtx_io_handle_t *variant_io_handle          = NULL;
+	libevtx_record_values_t *variant_record_values  = NULL;
+	uint8_t *variant_chunk_data                     = NULL;
+	int number_of_strings                           = 0;
+	int pass                                        = 0;
+	int result                                      = 0;
+
+	/* Test regular cases (cold lookup and cached lookup)
+	 */
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
 	{
-		libevtx_record_values_free(
-		 &record_values,
-		 NULL );
+		result = libevtx_record_values_get_number_of_strings(
+		          record_values,
+		          io_handle,
+		          &number_of_strings,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_GREATER_THAN_INT(
+		 "number_of_strings",
+		 number_of_strings,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	/* Test UserData record
+	 */
+	result = evtx_test_record_values_open_source(
+	          EVTX_TEST_RECORD_MODE_USER_DATA,
+	          &variant_chunk_data,
+	          &variant_io_handle,
+	          &variant_record_values,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "variant_record_values",
+	 variant_record_values );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_record_values_get_number_of_strings(
+	          variant_record_values,
+	          variant_io_handle,
+	          &number_of_strings,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "number_of_strings",
+	 number_of_strings,
+	 2 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = evtx_test_record_values_close_source(
+	          &variant_chunk_data,
+	          &variant_io_handle,
+	          &variant_record_values,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "variant_record_values",
+	 variant_record_values );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test ProcessingErrorData record
+	 */
+	result = evtx_test_record_values_open_source(
+	          EVTX_TEST_RECORD_MODE_PROCESSING_ERROR,
+	          &variant_chunk_data,
+	          &variant_io_handle,
+	          &variant_record_values,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "variant_record_values",
+	 variant_record_values );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_record_values_get_number_of_strings(
+	          variant_record_values,
+	          variant_io_handle,
+	          &number_of_strings,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "number_of_strings",
+	 number_of_strings,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = evtx_test_record_values_close_source(
+	          &variant_chunk_data,
+	          &variant_io_handle,
+	          &variant_record_values,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "variant_record_values",
+	 variant_record_values );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libevtx_record_values_get_number_of_strings(
+	          NULL,
+	          io_handle,
+	          &number_of_strings,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_number_of_strings(
+	          empty_record_values,
+	          io_handle,
+	          &number_of_strings,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_number_of_strings(
+	          record_values,
+	          io_handle,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	evtx_test_record_values_close_source(
+	 &variant_chunk_data,
+	 &variant_io_handle,
+	 &variant_record_values,
+	 NULL );
+
+	return( 0 );
+}
+
+/* Tests the libevtx_record_values_get_utf8_string_size function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_get_utf8_string_size(
+     libevtx_record_values_t *record_values,
+     libevtx_io_handle_t *io_handle,
+     libevtx_record_values_t *empty_record_values )
+{
+	libcerror_error_t *error = NULL;
+	size_t utf8_string_size  = 0;
+	int pass                 = 0;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf8_string_size(
+		          record_values,
+		          io_handle,
+		          0,
+		          &utf8_string_size,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	/* Test error cases
+	 */
+	result = libevtx_record_values_get_utf8_string_size(
+	          NULL,
+	          io_handle,
+	          0,
+	          &utf8_string_size,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf8_string_size(
+	          empty_record_values,
+	          io_handle,
+	          0,
+	          &utf8_string_size,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf8_string_size(
+	          record_values,
+	          io_handle,
+	          99,
+	          &utf8_string_size,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libevtx_record_values_get_utf8_string function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_get_utf8_string(
+     libevtx_record_values_t *record_values,
+     libevtx_io_handle_t *io_handle,
+     libevtx_record_values_t *empty_record_values )
+{
+	uint8_t utf8_string[ 64 ];
+
+	libcerror_error_t *error = NULL;
+	int pass                 = 0;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf8_string(
+		          record_values,
+		          io_handle,
+		          0,
+		          utf8_string,
+		          64,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	/* Test error cases
+	 */
+	result = libevtx_record_values_get_utf8_string(
+	          NULL,
+	          io_handle,
+	          0,
+	          utf8_string,
+	          64,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf8_string(
+	          empty_record_values,
+	          io_handle,
+	          0,
+	          utf8_string,
+	          64,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf8_string(
+	          record_values,
+	          io_handle,
+	          0,
+	          utf8_string,
+	          1,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libevtx_record_values_get_utf16_string_size function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_get_utf16_string_size(
+     libevtx_record_values_t *record_values,
+     libevtx_io_handle_t *io_handle,
+     libevtx_record_values_t *empty_record_values )
+{
+	libcerror_error_t *error = NULL;
+	size_t utf16_string_size = 0;
+	int pass                 = 0;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf16_string_size(
+		          record_values,
+		          io_handle,
+		          1,
+		          &utf16_string_size,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	/* Test error cases
+	 */
+	result = libevtx_record_values_get_utf16_string_size(
+	          NULL,
+	          io_handle,
+	          0,
+	          &utf16_string_size,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf16_string_size(
+	          empty_record_values,
+	          io_handle,
+	          0,
+	          &utf16_string_size,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libevtx_record_values_get_utf16_string function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_get_utf16_string(
+     libevtx_record_values_t *record_values,
+     libevtx_io_handle_t *io_handle,
+     libevtx_record_values_t *empty_record_values )
+{
+	uint16_t utf16_string[ 64 ];
+
+	libcerror_error_t *error = NULL;
+	int pass                 = 0;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf16_string(
+		          record_values,
+		          io_handle,
+		          1,
+		          utf16_string,
+		          64,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	/* Test error cases
+	 */
+	result = libevtx_record_values_get_utf16_string(
+	          NULL,
+	          io_handle,
+	          0,
+	          utf16_string,
+	          64,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf16_string(
+	          empty_record_values,
+	          io_handle,
+	          0,
+	          utf16_string,
+	          64,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_utf16_string(
+	          record_values,
+	          io_handle,
+	          0,
+	          utf16_string,
+	          1,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libevtx_record_values_parse_data function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_parse_data(
+     libevtx_record_values_t *record_values,
+     libevtx_io_handle_t *io_handle,
+     libevtx_record_values_t *minimal_record_values,
+     libevtx_io_handle_t *minimal_io_handle )
+{
+	libcerror_error_t *error = NULL;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	result = libevtx_record_values_parse_data(
+	          minimal_record_values,
+	          minimal_io_handle,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libevtx_record_values_parse_data(
+	          NULL,
+	          io_handle,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test error case where data was already parsed
+	 */
+	result = libevtx_record_values_parse_data(
+	          record_values,
+	          io_handle,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libevtx_record_values_get_data_size function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_get_data_size(
+     libevtx_record_values_t *record_values,
+     libevtx_io_handle_t *io_handle,
+     libevtx_record_values_t *minimal_record_values,
+     libevtx_io_handle_t *minimal_io_handle,
+     libevtx_record_values_t *empty_record_values )
+{
+	libcerror_error_t *error = NULL;
+	size_t data_size         = 0;
+	int pass                 = 0;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_data_size(
+		          record_values,
+		          io_handle,
+		          &data_size,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_EQUAL_SIZE(
+		 "data_size",
+		 data_size,
+		 (size_t) 4 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = libevtx_record_values_get_data_size(
+	          minimal_record_values,
+	          minimal_io_handle,
+	          &data_size,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libevtx_record_values_get_data_size(
+	          NULL,
+	          io_handle,
+	          &data_size,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_data_size(
+	          empty_record_values,
+	          io_handle,
+	          &data_size,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libevtx_record_values_get_data function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_get_data(
+     libevtx_record_values_t *record_values,
+     libevtx_io_handle_t *io_handle,
+     libevtx_record_values_t *minimal_record_values,
+     libevtx_io_handle_t *minimal_io_handle,
+     libevtx_record_values_t *empty_record_values )
+{
+	uint8_t data[ 64 ];
+
+	libcerror_error_t *error = NULL;
+	int pass                 = 0;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_data(
+		          record_values,
+		          io_handle,
+		          data,
+		          4,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = libevtx_record_values_get_data(
+	          minimal_record_values,
+	          minimal_io_handle,
+	          data,
+	          4,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libevtx_record_values_get_data(
+	          NULL,
+	          io_handle,
+	          data,
+	          4,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_data(
+	          empty_record_values,
+	          io_handle,
+	          data,
+	          4,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_values_get_data(
+	          record_values,
+	          io_handle,
+	          data,
+	          1,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
 	}
 	return( 0 );
 }
@@ -3077,56 +5481,41 @@ on_error:
  * Returns 1 if successful or 0 if not
  */
 int evtx_test_record_values_get_utf8_xml_string_size(
-     void )
+     libevtx_record_values_t *record_values )
 {
-	libcerror_error_t *error               = NULL;
-	libevtx_record_values_t *record_values = NULL;
-	size_t utf8_xml_string_size            = 0;
-	int result                             = 0;
-	int utf8_xml_string_size_is_set        = 0;
-
-	/* Initialize test
-	 */
-	result = libevtx_record_values_initialize(
-	          &record_values,
-	          &error );
-
-	EVTX_TEST_ASSERT_EQUAL_INT(
-	 "result",
-	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NOT_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
+	libcerror_error_t *error                         = NULL;
+	libevtx_io_handle_t *invalid_sid_io_handle       = NULL;
+	libevtx_record_values_t *invalid_sid_record_vals = NULL;
+	uint8_t *invalid_sid_chunk_data                  = NULL;
+	size_t utf8_string_size                          = 0;
+	int pass                                         = 0;
+	int result                                       = 0;
 
 	/* Test regular cases
 	 */
-	result = libevtx_record_values_get_utf8_xml_string_size(
-	          record_values,
-	          &utf8_xml_string_size,
-	          &error );
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf8_xml_string_size(
+		          record_values,
+		          &utf8_string_size,
+		          &error );
 
-	EVTX_TEST_ASSERT_NOT_EQUAL_INT(
-	 "result",
-	 result,
-	 -1 );
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
 
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	utf8_xml_string_size_is_set = result;
-
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
 	/* Test error cases
 	 */
 	result = libevtx_record_values_get_utf8_xml_string_size(
 	          NULL,
-	          &utf8_xml_string_size,
+	          &utf8_string_size,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
@@ -3141,29 +5530,13 @@ int evtx_test_record_values_get_utf8_xml_string_size(
 	libcerror_error_free(
 	 &error );
 
-	if( utf8_xml_string_size_is_set != 0 )
-	{
-		result = libevtx_record_values_get_utf8_xml_string_size(
-		          record_values,
-		          NULL,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-	}
-	/* Clean up
+	/* Test error case with invalid security identifier
 	 */
-	result = libevtx_record_values_free(
-	          &record_values,
+	result = evtx_test_record_values_open_source(
+	          EVTX_TEST_RECORD_MODE_INVALID_SECURITY_IDENTIFIER,
+	          &invalid_sid_chunk_data,
+	          &invalid_sid_io_handle,
+	          &invalid_sid_record_vals,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
@@ -3171,9 +5544,45 @@ int evtx_test_record_values_get_utf8_xml_string_size(
 	 result,
 	 1 );
 
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "invalid_sid_record_vals",
+	 invalid_sid_record_vals );
+
 	EVTX_TEST_ASSERT_IS_NULL(
-	 "record_values",
-	 record_values );
+	 "error",
+	 error );
+
+	result = libevtx_record_values_get_utf8_xml_string_size(
+	          invalid_sid_record_vals,
+	          &utf8_string_size,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = evtx_test_record_values_close_source(
+	          &invalid_sid_chunk_data,
+	          &invalid_sid_io_handle,
+	          &invalid_sid_record_vals,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "invalid_sid_record_vals",
+	 invalid_sid_record_vals );
 
 	EVTX_TEST_ASSERT_IS_NULL(
 	 "error",
@@ -3187,12 +5596,12 @@ on_error:
 		libcerror_error_free(
 		 &error );
 	}
-	if( record_values != NULL )
-	{
-		libevtx_record_values_free(
-		 &record_values,
-		 NULL );
-	}
+	evtx_test_record_values_close_source(
+	 &invalid_sid_chunk_data,
+	 &invalid_sid_io_handle,
+	 &invalid_sid_record_vals,
+	 NULL );
+
 	return( 0 );
 }
 
@@ -3200,59 +5609,41 @@ on_error:
  * Returns 1 if successful or 0 if not
  */
 int evtx_test_record_values_get_utf8_xml_string(
-     void )
+     libevtx_record_values_t *record_values )
 {
-	uint8_t utf8_xml_string[ 512 ];
+	uint8_t utf8_string[ 4096 ];
 
-	libcerror_error_t *error               = NULL;
-	libevtx_record_values_t *record_values = NULL;
-	int result                             = 0;
-	int utf8_xml_string_is_set             = 0;
-
-	/* Initialize test
-	 */
-	result = libevtx_record_values_initialize(
-	          &record_values,
-	          &error );
-
-	EVTX_TEST_ASSERT_EQUAL_INT(
-	 "result",
-	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NOT_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
+	libcerror_error_t *error = NULL;
+	int pass                 = 0;
+	int result               = 0;
 
 	/* Test regular cases
 	 */
-	result = libevtx_record_values_get_utf8_xml_string(
-	          record_values,
-	          utf8_xml_string,
-	          512,
-	          &error );
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf8_xml_string(
+		          record_values,
+		          utf8_string,
+		          4096,
+		          &error );
 
-	EVTX_TEST_ASSERT_NOT_EQUAL_INT(
-	 "result",
-	 result,
-	 -1 );
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
 
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	utf8_xml_string_is_set = result;
-
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
 	/* Test error cases
 	 */
 	result = libevtx_record_values_get_utf8_xml_string(
 	          NULL,
-	          utf8_xml_string,
-	          512,
+	          utf8_string,
+	          64,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
@@ -3267,80 +5658,23 @@ int evtx_test_record_values_get_utf8_xml_string(
 	libcerror_error_free(
 	 &error );
 
-	if( utf8_xml_string_is_set != 0 )
-	{
-		result = libevtx_record_values_get_utf8_xml_string(
-		          record_values,
-		          NULL,
-		          512,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-
-		result = libevtx_record_values_get_utf8_xml_string(
-		          record_values,
-		          utf8_xml_string,
-		          0,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-
-		result = libevtx_record_values_get_utf8_xml_string(
-		          record_values,
-		          utf8_xml_string,
-		          (size_t) SSIZE_MAX + 1,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-	}
-	/* Clean up
-	 */
-	result = libevtx_record_values_free(
-	          &record_values,
+	result = libevtx_record_values_get_utf8_xml_string(
+	          record_values,
+	          utf8_string,
+	          1,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
+	 -1 );
 
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
 	 "error",
 	 error );
+
+	libcerror_error_free(
+	 &error );
 
 	return( 1 );
 
@@ -3349,12 +5683,6 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
-	}
-	if( record_values != NULL )
-	{
-		libevtx_record_values_free(
-		 &record_values,
-		 NULL );
 	}
 	return( 0 );
 }
@@ -3363,56 +5691,38 @@ on_error:
  * Returns 1 if successful or 0 if not
  */
 int evtx_test_record_values_get_utf16_xml_string_size(
-     void )
+     libevtx_record_values_t *record_values )
 {
-	libcerror_error_t *error               = NULL;
-	libevtx_record_values_t *record_values = NULL;
-	size_t utf16_xml_string_size           = 0;
-	int result                             = 0;
-	int utf16_xml_string_size_is_set       = 0;
-
-	/* Initialize test
-	 */
-	result = libevtx_record_values_initialize(
-	          &record_values,
-	          &error );
-
-	EVTX_TEST_ASSERT_EQUAL_INT(
-	 "result",
-	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NOT_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
+	libcerror_error_t *error = NULL;
+	size_t utf16_string_size = 0;
+	int pass                 = 0;
+	int result               = 0;
 
 	/* Test regular cases
 	 */
-	result = libevtx_record_values_get_utf16_xml_string_size(
-	          record_values,
-	          &utf16_xml_string_size,
-	          &error );
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf16_xml_string_size(
+		          record_values,
+		          &utf16_string_size,
+		          &error );
 
-	EVTX_TEST_ASSERT_NOT_EQUAL_INT(
-	 "result",
-	 result,
-	 -1 );
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
 
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	utf16_xml_string_size_is_set = result;
-
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
 	/* Test error cases
 	 */
 	result = libevtx_record_values_get_utf16_xml_string_size(
 	          NULL,
-	          &utf16_xml_string_size,
+	          &utf16_string_size,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
@@ -3427,44 +5737,6 @@ int evtx_test_record_values_get_utf16_xml_string_size(
 	libcerror_error_free(
 	 &error );
 
-	if( utf16_xml_string_size_is_set != 0 )
-	{
-		result = libevtx_record_values_get_utf16_xml_string_size(
-		          record_values,
-		          NULL,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-	}
-	/* Clean up
-	 */
-	result = libevtx_record_values_free(
-	          &record_values,
-	          &error );
-
-	EVTX_TEST_ASSERT_EQUAL_INT(
-	 "result",
-	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
 	return( 1 );
 
 on_error:
@@ -3472,12 +5744,6 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
-	}
-	if( record_values != NULL )
-	{
-		libevtx_record_values_free(
-		 &record_values,
-		 NULL );
 	}
 	return( 0 );
 }
@@ -3486,59 +5752,41 @@ on_error:
  * Returns 1 if successful or 0 if not
  */
 int evtx_test_record_values_get_utf16_xml_string(
-     void )
+     libevtx_record_values_t *record_values )
 {
-	uint16_t utf16_xml_string[ 512 ];
+	uint16_t utf16_string[ 4096 ];
 
-	libcerror_error_t *error               = NULL;
-	libevtx_record_values_t *record_values = NULL;
-	int result                             = 0;
-	int utf16_xml_string_is_set            = 0;
-
-	/* Initialize test
-	 */
-	result = libevtx_record_values_initialize(
-	          &record_values,
-	          &error );
-
-	EVTX_TEST_ASSERT_EQUAL_INT(
-	 "result",
-	 result,
-	 1 );
-
-	EVTX_TEST_ASSERT_IS_NOT_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
+	libcerror_error_t *error = NULL;
+	int pass                 = 0;
+	int result               = 0;
 
 	/* Test regular cases
 	 */
-	result = libevtx_record_values_get_utf16_xml_string(
-	          record_values,
-	          utf16_xml_string,
-	          512,
-	          &error );
+	for( pass = 0;
+	     pass < 2;
+	     pass++ )
+	{
+		result = libevtx_record_values_get_utf16_xml_string(
+		          record_values,
+		          utf16_string,
+		          4096,
+		          &error );
 
-	EVTX_TEST_ASSERT_NOT_EQUAL_INT(
-	 "result",
-	 result,
-	 -1 );
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
 
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	utf16_xml_string_is_set = result;
-
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
 	/* Test error cases
 	 */
 	result = libevtx_record_values_get_utf16_xml_string(
 	          NULL,
-	          utf16_xml_string,
-	          512,
+	          utf16_string,
+	          64,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
@@ -3553,80 +5801,23 @@ int evtx_test_record_values_get_utf16_xml_string(
 	libcerror_error_free(
 	 &error );
 
-	if( utf16_xml_string_is_set != 0 )
-	{
-		result = libevtx_record_values_get_utf16_xml_string(
-		          record_values,
-		          NULL,
-		          512,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-
-		result = libevtx_record_values_get_utf16_xml_string(
-		          record_values,
-		          utf16_xml_string,
-		          0,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-
-		result = libevtx_record_values_get_utf16_xml_string(
-		          record_values,
-		          utf16_xml_string,
-		          (size_t) SSIZE_MAX + 1,
-		          &error );
-
-		EVTX_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
-
-		EVTX_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-	}
-	/* Clean up
-	 */
-	result = libevtx_record_values_free(
-	          &record_values,
+	result = libevtx_record_values_get_utf16_xml_string(
+	          record_values,
+	          utf16_string,
+	          1,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 1 );
+	 -1 );
 
-	EVTX_TEST_ASSERT_IS_NULL(
-	 "record_values",
-	 record_values );
-
-	EVTX_TEST_ASSERT_IS_NULL(
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
 	 "error",
 	 error );
+
+	libcerror_error_free(
+	 &error );
 
 	return( 1 );
 
@@ -3635,12 +5826,6 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
-	}
-	if( record_values != NULL )
-	{
-		libevtx_record_values_free(
-		 &record_values,
-		 NULL );
 	}
 	return( 0 );
 }
@@ -3659,6 +5844,18 @@ int main(
      char * const argv[] EVTX_TEST_ATTRIBUTE_UNUSED )
 #endif
 {
+#if defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT ) && ( !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 ) )
+	libcerror_error_t *error                       = NULL;
+	libevtx_io_handle_t *io_handle                 = NULL;
+	libevtx_io_handle_t *minimal_io_handle         = NULL;
+	libevtx_record_values_t *empty_record_values   = NULL;
+	libevtx_record_values_t *minimal_record_values = NULL;
+	libevtx_record_values_t *record_values         = NULL;
+	uint8_t *chunk_data                            = NULL;
+	uint8_t *minimal_chunk_data                    = NULL;
+	int result                                     = 0;
+#endif
+
 	EVTX_TEST_UNREFERENCED_PARAMETER( argc )
 	EVTX_TEST_UNREFERENCED_PARAMETER( argv )
 
@@ -3676,121 +5873,393 @@ int main(
 	 "libevtx_record_values_clone",
 	 evtx_test_record_values_clone );
 
-#if defined( TODO )
-
-	/* TODO: add tests for libevtx_record_values_read_header */
-
-	/* TODO: add tests for libevtx_record_values_read_xml_document */
+	EVTX_TEST_RUN(
+	 "libevtx_record_values_read_header",
+	 evtx_test_record_values_read_header );
 
 	EVTX_TEST_RUN(
+	 "libevtx_record_values_read_xml_document",
+	 evtx_test_record_values_read_xml_document );
+
+#if !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 )
+
+	/* Initialize record values for tests
+	 */
+	result = evtx_test_record_values_open_source(
+	          EVTX_TEST_RECORD_MODE_FULL,
+	          &chunk_data,
+	          &io_handle,
+	          &record_values,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "record_values",
+	 record_values );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = evtx_test_record_values_open_source(
+	          EVTX_TEST_RECORD_MODE_MINIMAL,
+	          &minimal_chunk_data,
+	          &minimal_io_handle,
+	          &minimal_record_values,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "minimal_record_values",
+	 minimal_record_values );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_record_values_initialize(
+	          &empty_record_values,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "empty_record_values",
+	 empty_record_values );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	EVTX_TEST_RUN_WITH_ARGS(
 	 "libevtx_record_values_get_event_identifier",
-	 evtx_test_record_values_get_event_identifier );
+	 evtx_test_record_values_get_event_identifier,
+	 record_values,
+	 empty_record_values );
 
-	EVTX_TEST_RUN(
+	EVTX_TEST_RUN_WITH_ARGS(
 	 "libevtx_record_values_get_event_identifier_qualifiers",
-	 evtx_test_record_values_get_event_identifier_qualifiers );
+	 evtx_test_record_values_get_event_identifier_qualifiers,
+	 record_values,
+	 minimal_record_values,
+	 empty_record_values );
 
-	EVTX_TEST_RUN(
+	EVTX_TEST_RUN_WITH_ARGS(
+	 "libevtx_record_values_get_event_version",
+	 evtx_test_record_values_get_event_version,
+	 record_values,
+	 minimal_record_values,
+	 empty_record_values );
+
+	EVTX_TEST_RUN_WITH_ARGS(
+	 "libevtx_record_values_get_creation_time",
+	 evtx_test_record_values_get_creation_time,
+	 record_values,
+	 minimal_record_values,
+	 empty_record_values );
+
+	EVTX_TEST_RUN_WITH_ARGS(
+	 "libevtx_record_values_get_written_time",
+	 evtx_test_record_values_get_written_time,
+	 record_values,
+	 empty_record_values );
+
+	EVTX_TEST_RUN_WITH_ARGS(
 	 "libevtx_record_values_get_event_level",
-	 evtx_test_record_values_get_event_level );
+	 evtx_test_record_values_get_event_level,
+	 record_values,
+	 empty_record_values );
 
-	EVTX_TEST_RUN(
-	 "libevtx_record_values_get_utf8_provider_identifier_size",
-	 evtx_test_record_values_get_utf8_provider_identifier_size );
-
-	EVTX_TEST_RUN(
-	 "libevtx_record_values_get_utf8_provider_identifier",
-	 evtx_test_record_values_get_utf8_provider_identifier );
-
-	EVTX_TEST_RUN(
-	 "libevtx_record_values_get_utf16_provider_identifier_size",
-	 evtx_test_record_values_get_utf16_provider_identifier_size );
-
-	EVTX_TEST_RUN(
-	 "libevtx_record_values_get_utf16_provider_identifier",
-	 evtx_test_record_values_get_utf16_provider_identifier );
-
-	EVTX_TEST_RUN(
+	EVTX_TEST_RUN_WITH_ARGS(
 	 "libevtx_record_values_get_utf8_source_name_size",
-	 evtx_test_record_values_get_utf8_source_name_size );
+	 evtx_test_record_values_get_utf8_source_name_size,
+	 record_values,
+	 minimal_record_values,
+	 empty_record_values );
 
-	EVTX_TEST_RUN(
+	EVTX_TEST_RUN_WITH_ARGS(
 	 "libevtx_record_values_get_utf8_source_name",
-	 evtx_test_record_values_get_utf8_source_name );
+	 evtx_test_record_values_get_utf8_source_name,
+	 record_values,
+	 minimal_record_values,
+	 empty_record_values );
 
-	EVTX_TEST_RUN(
+	EVTX_TEST_RUN_WITH_ARGS(
 	 "libevtx_record_values_get_utf16_source_name_size",
-	 evtx_test_record_values_get_utf16_source_name_size );
+	 evtx_test_record_values_get_utf16_source_name_size,
+	 record_values,
+	 minimal_record_values,
+	 empty_record_values );
 
-	EVTX_TEST_RUN(
+	EVTX_TEST_RUN_WITH_ARGS(
 	 "libevtx_record_values_get_utf16_source_name",
-	 evtx_test_record_values_get_utf16_source_name );
+	 evtx_test_record_values_get_utf16_source_name,
+	 record_values,
+	 minimal_record_values,
+	 empty_record_values );
 
-	EVTX_TEST_RUN(
+	EVTX_TEST_RUN_WITH_ARGS(
+	 "libevtx_record_values_get_utf8_provider_identifier_size",
+	 evtx_test_record_values_get_utf8_provider_identifier_size,
+	 record_values,
+	 minimal_record_values,
+	 empty_record_values );
+
+	EVTX_TEST_RUN_WITH_ARGS(
+	 "libevtx_record_values_get_utf8_provider_identifier",
+	 evtx_test_record_values_get_utf8_provider_identifier,
+	 record_values,
+	 minimal_record_values,
+	 empty_record_values );
+
+	EVTX_TEST_RUN_WITH_ARGS(
+	 "libevtx_record_values_get_utf16_provider_identifier_size",
+	 evtx_test_record_values_get_utf16_provider_identifier_size,
+	 record_values,
+	 minimal_record_values,
+	 empty_record_values );
+
+	EVTX_TEST_RUN_WITH_ARGS(
+	 "libevtx_record_values_get_utf16_provider_identifier",
+	 evtx_test_record_values_get_utf16_provider_identifier,
+	 record_values,
+	 minimal_record_values,
+	 empty_record_values );
+
+	EVTX_TEST_RUN_WITH_ARGS(
+	 "libevtx_record_values_get_utf8_channel_name_size",
+	 evtx_test_record_values_get_utf8_channel_name_size,
+	 record_values,
+	 minimal_record_values,
+	 empty_record_values );
+
+	EVTX_TEST_RUN_WITH_ARGS(
+	 "libevtx_record_values_get_utf8_channel_name",
+	 evtx_test_record_values_get_utf8_channel_name,
+	 record_values,
+	 minimal_record_values,
+	 empty_record_values );
+
+	EVTX_TEST_RUN_WITH_ARGS(
+	 "libevtx_record_values_get_utf16_channel_name_size",
+	 evtx_test_record_values_get_utf16_channel_name_size,
+	 record_values,
+	 minimal_record_values,
+	 empty_record_values );
+
+	EVTX_TEST_RUN_WITH_ARGS(
+	 "libevtx_record_values_get_utf16_channel_name",
+	 evtx_test_record_values_get_utf16_channel_name,
+	 record_values,
+	 minimal_record_values,
+	 empty_record_values );
+
+	EVTX_TEST_RUN_WITH_ARGS(
 	 "libevtx_record_values_get_utf8_computer_name_size",
-	 evtx_test_record_values_get_utf8_computer_name_size );
+	 evtx_test_record_values_get_utf8_computer_name_size,
+	 record_values,
+	 minimal_record_values,
+	 empty_record_values );
 
-	EVTX_TEST_RUN(
+	EVTX_TEST_RUN_WITH_ARGS(
 	 "libevtx_record_values_get_utf8_computer_name",
-	 evtx_test_record_values_get_utf8_computer_name );
+	 evtx_test_record_values_get_utf8_computer_name,
+	 record_values,
+	 minimal_record_values,
+	 empty_record_values );
 
-	EVTX_TEST_RUN(
+	EVTX_TEST_RUN_WITH_ARGS(
 	 "libevtx_record_values_get_utf16_computer_name_size",
-	 evtx_test_record_values_get_utf16_computer_name_size );
+	 evtx_test_record_values_get_utf16_computer_name_size,
+	 record_values,
+	 minimal_record_values,
+	 empty_record_values );
 
-	EVTX_TEST_RUN(
+	EVTX_TEST_RUN_WITH_ARGS(
 	 "libevtx_record_values_get_utf16_computer_name",
-	 evtx_test_record_values_get_utf16_computer_name );
+	 evtx_test_record_values_get_utf16_computer_name,
+	 record_values,
+	 minimal_record_values,
+	 empty_record_values );
 
-	EVTX_TEST_RUN(
+	EVTX_TEST_RUN_WITH_ARGS(
 	 "libevtx_record_values_get_utf8_user_security_identifier_size",
-	 evtx_test_record_values_get_utf8_user_security_identifier_size );
+	 evtx_test_record_values_get_utf8_user_security_identifier_size,
+	 record_values,
+	 minimal_record_values,
+	 empty_record_values );
 
-	EVTX_TEST_RUN(
+	EVTX_TEST_RUN_WITH_ARGS(
 	 "libevtx_record_values_get_utf8_user_security_identifier",
-	 evtx_test_record_values_get_utf8_user_security_identifier );
+	 evtx_test_record_values_get_utf8_user_security_identifier,
+	 record_values,
+	 minimal_record_values,
+	 empty_record_values );
 
-	EVTX_TEST_RUN(
+	EVTX_TEST_RUN_WITH_ARGS(
 	 "libevtx_record_values_get_utf16_user_security_identifier_size",
-	 evtx_test_record_values_get_utf16_user_security_identifier_size );
+	 evtx_test_record_values_get_utf16_user_security_identifier_size,
+	 record_values,
+	 minimal_record_values,
+	 empty_record_values );
 
-	EVTX_TEST_RUN(
+	EVTX_TEST_RUN_WITH_ARGS(
 	 "libevtx_record_values_get_utf16_user_security_identifier",
-	 evtx_test_record_values_get_utf16_user_security_identifier );
+	 evtx_test_record_values_get_utf16_user_security_identifier,
+	 record_values,
+	 minimal_record_values,
+	 empty_record_values );
 
-	/* TODO: add tests for libevtx_record_values_parse_data */
+	EVTX_TEST_RUN_WITH_ARGS(
+	 "libevtx_record_values_get_number_of_strings",
+	 evtx_test_record_values_get_number_of_strings,
+	 record_values,
+	 io_handle,
+	 empty_record_values );
 
-	/* TODO: add tests for libevtx_record_values_get_number_of_strings */
+	EVTX_TEST_RUN_WITH_ARGS(
+	 "libevtx_record_values_get_utf8_string_size",
+	 evtx_test_record_values_get_utf8_string_size,
+	 record_values,
+	 io_handle,
+	 empty_record_values );
 
-	/* TODO: add tests for libevtx_record_values_get_utf8_string_size */
+	EVTX_TEST_RUN_WITH_ARGS(
+	 "libevtx_record_values_get_utf8_string",
+	 evtx_test_record_values_get_utf8_string,
+	 record_values,
+	 io_handle,
+	 empty_record_values );
 
-	/* TODO: add tests for libevtx_record_values_get_utf8_string */
+	EVTX_TEST_RUN_WITH_ARGS(
+	 "libevtx_record_values_get_utf16_string_size",
+	 evtx_test_record_values_get_utf16_string_size,
+	 record_values,
+	 io_handle,
+	 empty_record_values );
 
-	/* TODO: add tests for libevtx_record_values_get_utf16_string_size */
+	EVTX_TEST_RUN_WITH_ARGS(
+	 "libevtx_record_values_get_utf16_string",
+	 evtx_test_record_values_get_utf16_string,
+	 record_values,
+	 io_handle,
+	 empty_record_values );
 
-	/* TODO: add tests for libevtx_record_values_get_utf16_string */
+	EVTX_TEST_RUN_WITH_ARGS(
+	 "libevtx_record_values_parse_data",
+	 evtx_test_record_values_parse_data,
+	 record_values,
+	 io_handle,
+	 minimal_record_values,
+	 minimal_io_handle );
 
-	/* TODO: add tests for libevtx_record_values_get_data_size */
+	EVTX_TEST_RUN_WITH_ARGS(
+	 "libevtx_record_values_get_data_size",
+	 evtx_test_record_values_get_data_size,
+	 record_values,
+	 io_handle,
+	 minimal_record_values,
+	 minimal_io_handle,
+	 empty_record_values );
 
-	/* TODO: add tests for libevtx_record_values_get_data */
+	EVTX_TEST_RUN_WITH_ARGS(
+	 "libevtx_record_values_get_data",
+	 evtx_test_record_values_get_data,
+	 record_values,
+	 io_handle,
+	 minimal_record_values,
+	 minimal_io_handle,
+	 empty_record_values );
 
-	EVTX_TEST_RUN(
+	EVTX_TEST_RUN_WITH_ARGS(
 	 "libevtx_record_values_get_utf8_xml_string_size",
-	 evtx_test_record_values_get_utf8_xml_string_size );
+	 evtx_test_record_values_get_utf8_xml_string_size,
+	 record_values );
 
-	EVTX_TEST_RUN(
+	EVTX_TEST_RUN_WITH_ARGS(
 	 "libevtx_record_values_get_utf8_xml_string",
-	 evtx_test_record_values_get_utf8_xml_string );
+	 evtx_test_record_values_get_utf8_xml_string,
+	 record_values );
 
-	EVTX_TEST_RUN(
+	EVTX_TEST_RUN_WITH_ARGS(
 	 "libevtx_record_values_get_utf16_xml_string_size",
-	 evtx_test_record_values_get_utf16_xml_string_size );
+	 evtx_test_record_values_get_utf16_xml_string_size,
+	 record_values );
 
-	EVTX_TEST_RUN(
+	EVTX_TEST_RUN_WITH_ARGS(
 	 "libevtx_record_values_get_utf16_xml_string",
-	 evtx_test_record_values_get_utf16_xml_string );
+	 evtx_test_record_values_get_utf16_xml_string,
+	 record_values );
 
-#endif /* defined( TODO ) */
+	/* Clean up
+	 */
+	result = libevtx_record_values_free(
+	          &empty_record_values,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "empty_record_values",
+	 empty_record_values );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = evtx_test_record_values_close_source(
+	          &minimal_chunk_data,
+	          &minimal_io_handle,
+	          &minimal_record_values,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "minimal_record_values",
+	 minimal_record_values );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = evtx_test_record_values_close_source(
+	          &chunk_data,
+	          &io_handle,
+	          &record_values,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "record_values",
+	 record_values );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#endif /* !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 ) */
 
 #endif /* defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT ) */
 
@@ -3799,8 +6268,31 @@ int main(
 #if defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT )
 
 on_error:
+#if !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 )
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( empty_record_values != NULL )
+	{
+		libevtx_record_values_free(
+		 &empty_record_values,
+		 NULL );
+	}
+	evtx_test_record_values_close_source(
+	 &minimal_chunk_data,
+	 &minimal_io_handle,
+	 &minimal_record_values,
+	 NULL );
+
+	evtx_test_record_values_close_source(
+	 &chunk_data,
+	 &io_handle,
+	 &record_values,
+	 NULL );
+#endif
 	return( EXIT_FAILURE );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT ) */
 }
-
