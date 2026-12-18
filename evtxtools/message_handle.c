@@ -861,10 +861,10 @@ int message_handle_open_software_registry_file(
 
 		result = path_handle_get_directory_entry_name_by_name_no_case(
 		          message_handle->path_handle,
-			  message_handle->registry_directory_name,
-			  message_handle->registry_directory_name_size - 1,
-			  software_filename,
-			  9,
+		          message_handle->registry_directory_name,
+		          message_handle->registry_directory_name_size - 1,
+		          software_filename,
+		          9,
 		          LIBCDIRECTORY_ENTRY_TYPE_FILE,
 		          error );
 
@@ -882,22 +882,22 @@ int message_handle_open_software_registry_file(
 		}
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 		result = libcpath_path_join_wide(
-			  &( message_handle->software_registry_filename ),
-			  &( message_handle->software_registry_filename_size ),
-			  message_handle->registry_directory_name,
-			  message_handle->registry_directory_name_size - 1,
-			  software_filename,
-			  8,
-			  error );
+		          &( message_handle->software_registry_filename ),
+		          &( message_handle->software_registry_filename_size ),
+		          message_handle->registry_directory_name,
+		          message_handle->registry_directory_name_size - 1,
+		          software_filename,
+		          8,
+		          error );
 #else
 		result = libcpath_path_join(
-			  &( message_handle->software_registry_filename ),
-			  &( message_handle->software_registry_filename_size ),
-			  message_handle->registry_directory_name,
-			  message_handle->registry_directory_name_size - 1,
-			  software_filename,
-			  8,
-			  error );
+		          &( message_handle->software_registry_filename ),
+		          &( message_handle->software_registry_filename_size ),
+		          message_handle->registry_directory_name,
+		          message_handle->registry_directory_name_size - 1,
+		          software_filename,
+		          8,
+		          error );
 #endif
 		if( result != 1 )
 		{
@@ -967,11 +967,11 @@ int message_handle_open_software_registry_file(
 		                   key_path );
 
 		result = registry_file_get_key_by_path(
-			  message_handle->software_registry_file,
-			  key_path,
-			  key_path_length,
-			  &sub_key,
-			  error );
+		          message_handle->software_registry_file,
+		          key_path,
+		          key_path_length,
+		          &sub_key,
+		          error );
 
 		if( result == -1 )
 		{
@@ -993,11 +993,11 @@ int message_handle_open_software_registry_file(
 			                     value_name );
 
 			result = libregf_key_get_value_by_utf8_name(
-				  sub_key,
-				  (uint8_t *) value_name,
-				  value_name_length,
-				  &value,
-				  error );
+			          sub_key,
+			          (uint8_t *) value_name,
+			          value_name_length,
+			          &value,
+			          error );
 
 			if( result == -1 )
 			{
@@ -1015,14 +1015,14 @@ int message_handle_open_software_registry_file(
 			{
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 				result = libregf_value_get_value_utf16_string_size(
-					  value,
-					  &( message_handle->system_root_path_size ),
-					  error );
+				          value,
+				          &( message_handle->system_root_path_size ),
+				          error );
 #else
 				result = libregf_value_get_value_utf8_string_size(
-					  value,
-					  &( message_handle->system_root_path_size ),
-					  error );
+				          value,
+				          &( message_handle->system_root_path_size ),
+				          error );
 #endif
 				if( result == -1 )
 				{
@@ -1052,7 +1052,7 @@ int message_handle_open_software_registry_file(
 						goto on_error;
 					}
 					message_handle->system_root_path = system_string_allocate(
-						                            message_handle->system_root_path_size );
+					                                    message_handle->system_root_path_size );
 
 					if( message_handle->system_root_path == NULL )
 					{
@@ -1067,16 +1067,16 @@ int message_handle_open_software_registry_file(
 					}
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 					result = libregf_value_get_value_utf16_string(
-						  value,
-						  (uint16_t *) message_handle->system_root_path,
-						  message_handle->system_root_path_size,
-						  error );
+					          value,
+					          (uint16_t *) message_handle->system_root_path,
+					          message_handle->system_root_path_size,
+					          error );
 #else
 					result = libregf_value_get_value_utf8_string(
-						  value,
-						  (uint8_t *) message_handle->system_root_path,
-						  message_handle->system_root_path_size,
-						  error );
+					          value,
+					          (uint8_t *) message_handle->system_root_path,
+					          message_handle->system_root_path_size,
+					          error );
 #endif
 					if( result != 1 )
 					{
@@ -1128,7 +1128,8 @@ int message_handle_open_software_registry_file(
 	}
 	/* Check if %SystemRoot% contains a sane value
 	 */
-/* TODO what if system root constists of multiple paths */
+	/* TODO what if system root constists of multiple paths
+	 */
 	if( message_handle->system_root_path != NULL )
 	{
 		if( ( message_handle->system_root_path_size < 4 )
@@ -1184,13 +1185,14 @@ int message_handle_open_software_registry_file(
 		}
 		( message_handle->system_root_path )[ 10 ] = 0;
 	}
-/* TODO for now %WinDir% is a copy of %SystemRoot% */
+	/* TODO for now %WinDir% is a copy of %SystemRoot%
+	 */
 	if( message_handle->windows_directory_path == NULL )
 	{
 		message_handle->windows_directory_path_size = message_handle->system_root_path_size;
 
 		message_handle->windows_directory_path = system_string_allocate(
-		                                           message_handle->windows_directory_path_size );
+		                                          message_handle->windows_directory_path_size );
 
 		if( message_handle->windows_directory_path == NULL )
 		{
@@ -1324,10 +1326,10 @@ int message_handle_open_system_registry_file(
 
 		result = path_handle_get_directory_entry_name_by_name_no_case(
 		          message_handle->path_handle,
-			  message_handle->registry_directory_name,
-			  message_handle->registry_directory_name_size - 1,
-			  system_filename,
-			  7,
+		          message_handle->registry_directory_name,
+		          message_handle->registry_directory_name_size - 1,
+		          system_filename,
+		          7,
 		          LIBCDIRECTORY_ENTRY_TYPE_FILE,
 		          error );
 
@@ -1345,22 +1347,22 @@ int message_handle_open_system_registry_file(
 		}
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 		result = libcpath_path_join_wide(
-			  &( message_handle->system_registry_filename ),
-			  &( message_handle->system_registry_filename_size ),
-			  message_handle->registry_directory_name,
-			  message_handle->registry_directory_name_size - 1,
-			  system_filename,
-			  6,
-			  error );
+		          &( message_handle->system_registry_filename ),
+		          &( message_handle->system_registry_filename_size ),
+		          message_handle->registry_directory_name,
+		          message_handle->registry_directory_name_size - 1,
+		          system_filename,
+		          6,
+		          error );
 #else
 		result = libcpath_path_join(
-			  &( message_handle->system_registry_filename ),
-			  &( message_handle->system_registry_filename_size ),
-			  message_handle->registry_directory_name,
-			  message_handle->registry_directory_name_size - 1,
-			  system_filename,
-			  6,
-			  error );
+		          &( message_handle->system_registry_filename ),
+		          &( message_handle->system_registry_filename_size ),
+		          message_handle->registry_directory_name,
+		          message_handle->registry_directory_name_size - 1,
+		          system_filename,
+		          6,
+		          error );
 #endif
 		if( result != 1 )
 		{
@@ -1432,11 +1434,11 @@ int message_handle_open_system_registry_file(
 	                   key_path );
 
 	result = registry_file_get_key_by_path(
-		  message_handle->software_registry_file,
-		  key_path,
-		  key_path_length,
+	          message_handle->software_registry_file,
+	          key_path,
+	          key_path_length,
 	          &( message_handle->winevt_publishers_key ),
-		  error );
+	          error );
 
 	if( result == -1 )
 	{
@@ -1459,11 +1461,11 @@ int message_handle_open_system_registry_file(
 	                   key_path );
 
 	result = registry_file_get_key_by_path(
-		  message_handle->system_registry_file,
-		  key_path,
-		  key_path_length,
-		  &sub_key,
-		  error );
+	          message_handle->system_registry_file,
+	          key_path,
+	          key_path_length,
+	          &sub_key,
+	          error );
 
 	if( result == -1 )
 	{
@@ -1480,11 +1482,11 @@ int message_handle_open_system_registry_file(
 	else if( result != 0 )
 	{
 		result = libregf_key_get_sub_key_by_utf8_name(
-			  sub_key,
-			  (uint8_t *) eventlog_key_name,
-			  eventlog_key_name_length,
-			  &( message_handle->control_set_1_eventlog_services_key ),
-			  error );
+		          sub_key,
+		          (uint8_t *) eventlog_key_name,
+		          eventlog_key_name_length,
+		          &( message_handle->control_set_1_eventlog_services_key ),
+		          error );
 
 		if( result == -1 )
 		{
@@ -1521,11 +1523,11 @@ int message_handle_open_system_registry_file(
 	                   key_path );
 
 	result = registry_file_get_key_by_path(
-		  message_handle->system_registry_file,
-		  key_path,
-		  key_path_length,
-		  &sub_key,
-		  error );
+	          message_handle->system_registry_file,
+	          key_path,
+	          key_path_length,
+	          &sub_key,
+	          error );
 
 	if( result == -1 )
 	{
@@ -1542,11 +1544,11 @@ int message_handle_open_system_registry_file(
 	else if( result != 0 )
 	{
 		result = libregf_key_get_sub_key_by_utf8_name(
-			  sub_key,
-			  (uint8_t *) eventlog_key_name,
-			  eventlog_key_name_length,
-			  &( message_handle->control_set_2_eventlog_services_key ),
-			  error );
+		          sub_key,
+		          (uint8_t *) eventlog_key_name,
+		          eventlog_key_name_length,
+		          &( message_handle->control_set_2_eventlog_services_key ),
+		          error );
 
 		if( result == -1 )
 		{
@@ -1796,18 +1798,18 @@ int message_handle_get_value_by_event_source(
 	{
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 		result = libregf_key_get_sub_key_by_utf16_name(
-			  message_handle->control_set_1_eventlog_services_key,
-			  (uint16_t *) event_source,
-			  event_source_length,
-			  &key,
-			  error );
+		          message_handle->control_set_1_eventlog_services_key,
+		          (uint16_t *) event_source,
+		          event_source_length,
+		          &key,
+		          error );
 #else
 		result = libregf_key_get_sub_key_by_utf8_name(
-			  message_handle->control_set_1_eventlog_services_key,
-			  (uint8_t *) event_source,
-			  event_source_length,
-			  &key,
-			  error );
+		          message_handle->control_set_1_eventlog_services_key,
+		          (uint8_t *) event_source,
+		          event_source_length,
+		          &key,
+		          error );
 #endif
 		if( result == -1 )
 		{
@@ -1828,18 +1830,18 @@ int message_handle_get_value_by_event_source(
 		{
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 			result = libregf_key_get_sub_key_by_utf16_name(
-				  message_handle->control_set_2_eventlog_services_key,
-				  (uint16_t *) event_source,
-				  event_source_length,
-				  &key,
-				  error );
+			          message_handle->control_set_2_eventlog_services_key,
+			          (uint16_t *) event_source,
+			          event_source_length,
+			          &key,
+			          error );
 #else
 			result = libregf_key_get_sub_key_by_utf8_name(
-				  message_handle->control_set_2_eventlog_services_key,
-				  (uint8_t *) event_source,
-				  event_source_length,
-				  &key,
-				  error );
+			          message_handle->control_set_2_eventlog_services_key,
+			          (uint8_t *) event_source,
+			          event_source_length,
+			          &key,
+			          error );
 #endif
 			if( result == -1 )
 			{
@@ -1858,11 +1860,11 @@ int message_handle_get_value_by_event_source(
 	if( result != 0 )
 	{
 		result = libregf_key_get_value_by_utf8_name(
-			  key,
-			  (uint8_t *) value_name,
-			  value_name_length,
-			  &value,
-			  error );
+		          key,
+		          (uint8_t *) value_name,
+		          value_name_length,
+		          &value,
+		          error );
 
 		if( result == -1 )
 		{
@@ -1927,16 +1929,16 @@ int message_handle_get_value_by_event_source(
 			}
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 			result = libregf_value_get_value_utf16_string(
-				  value,
-				  (uint16_t *) *value_string,
-				  *value_string_size,
-				  error );
+			          value,
+			          (uint16_t *) *value_string,
+			          *value_string_size,
+			          error );
 #else
 			result = libregf_value_get_value_utf8_string(
-				  value,
-				  (uint8_t *) *value_string,
-				  *value_string_size,
-				  error );
+			          value,
+			          (uint8_t *) *value_string,
+			          *value_string_size,
+			          error );
 #endif
 			if( result != 1 )
 			{
@@ -2071,18 +2073,18 @@ int message_handle_get_value_by_provider_identifier(
 	{
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 		result = libregf_key_get_sub_key_by_utf16_name(
-			  message_handle->winevt_publishers_key,
-			  (uint16_t *) provider_identifier,
-			  provider_identifier_length,
-			  &key,
-			  error );
+		          message_handle->winevt_publishers_key,
+		          (uint16_t *) provider_identifier,
+		          provider_identifier_length,
+		          &key,
+		          error );
 #else
 		result = libregf_key_get_sub_key_by_utf8_name(
-			  message_handle->winevt_publishers_key,
-			  (uint8_t *) provider_identifier,
-			  provider_identifier_length,
-			  &key,
-			  error );
+		          message_handle->winevt_publishers_key,
+		          (uint8_t *) provider_identifier,
+		          provider_identifier_length,
+		          &key,
+		          error );
 #endif
 		if( result == -1 )
 		{
@@ -2100,11 +2102,11 @@ int message_handle_get_value_by_provider_identifier(
 	if( result != 0 )
 	{
 		result = libregf_key_get_value_by_utf8_name(
-			  key,
-			  (uint8_t *) value_name,
-			  value_name_length,
-			  &value,
-			  error );
+		          key,
+		          (uint8_t *) value_name,
+		          value_name_length,
+		          &value,
+		          error );
 
 		if( result == -1 )
 		{
@@ -2169,16 +2171,16 @@ int message_handle_get_value_by_provider_identifier(
 			}
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 			result = libregf_value_get_value_utf16_string(
-				  value,
-				  (uint16_t *) *value_string,
-				  *value_string_size,
-				  error );
+			          value,
+			          (uint16_t *) *value_string,
+			          *value_string_size,
+			          error );
 #else
 			result = libregf_value_get_value_utf8_string(
-				  value,
-				  (uint8_t *) *value_string,
-				  *value_string_size,
-				  error );
+			          value,
+			          (uint8_t *) *value_string,
+			          *value_string_size,
+			          error );
 #endif
 			if( result != 1 )
 			{
@@ -2685,13 +2687,13 @@ int message_handle_get_resource_file_path(
 			safe_resource_file_path[ resource_file_path_index ] = 0;
 
 			result = path_handle_get_directory_entry_name_by_name_no_case(
-				  message_handle->path_handle,
-				  safe_resource_file_path,
-				  resource_file_path_index + 1,
-				  mui_string,
-				  mui_string_size,
-				  LIBCDIRECTORY_ENTRY_TYPE_DIRECTORY,
-				  error );
+			          message_handle->path_handle,
+			          safe_resource_file_path,
+			          resource_file_path_index + 1,
+			          mui_string,
+			          mui_string_size,
+			          LIBCDIRECTORY_ENTRY_TYPE_DIRECTORY,
+			          error );
 
 			if( result == -1 )
 			{
@@ -2805,7 +2807,7 @@ int message_handle_get_resource_file_path(
 				/* Add .mui to the filename
 			 	 */
 				mui_string = system_string_allocate(
-					      resource_filename_string_segment_size + 4 );
+				              resource_filename_string_segment_size + 4 );
 
 				if( mui_string == NULL )
 				{
@@ -2850,8 +2852,8 @@ int message_handle_get_resource_file_path(
 		          message_handle->path_handle,
 		          safe_resource_file_path,
 		          resource_file_path_index + 1,
-			  resource_filename_string_segment,
-			  resource_filename_string_segment_size,
+		          resource_filename_string_segment,
+		          resource_filename_string_segment_size,
 		          directory_entry_type,
 		          error );
 
@@ -3165,9 +3167,9 @@ int message_handle_get_resource_file_from_cache(
 				*resource_file = NULL;
 			}
 			else if( system_string_compare(
-				  resource_filename,
-				  ( *resource_file )->name,
-				  resource_filename_length ) != 0 )
+			          resource_filename,
+			          ( *resource_file )->name,
+			          resource_filename_length ) != 0 )
 			{
 				*resource_file = NULL;
 			}
@@ -3400,9 +3402,9 @@ int message_handle_get_mui_resource_file_from_cache(
 				*resource_file = NULL;
 			}
 			else if( system_string_compare(
-				  resource_filename,
-				  ( *resource_file )->name,
-				  resource_filename_length ) != 0 )
+			          resource_filename,
+			          ( *resource_file )->name,
+			          resource_filename_length ) != 0 )
 			{
 				*resource_file = NULL;
 			}
@@ -3483,11 +3485,11 @@ int message_handle_get_message_string_from_resource_file(
 		return( -1 );
 	}
 	result = message_handle_get_resource_file_from_cache(
-		  message_handle,
-		  resource_filename,
-		  resource_filename_length,
-		  &resource_file,
-		  error );
+	          message_handle,
+	          resource_filename,
+	          resource_filename_length,
+	          &resource_file,
+	          error );
 
 	if( result == -1 )
 	{
@@ -3548,10 +3550,10 @@ int message_handle_get_message_string_from_resource_file(
 	if( resource_file != NULL )
 	{
 		result = resource_file_get_message_string(
-			  resource_file,
-			  message_identifier,
-			  message_string,
-			  error );
+		          resource_file,
+		          message_identifier,
+		          message_string,
+		          error );
 
 		if( result == -1 )
 		{
@@ -3568,9 +3570,9 @@ int message_handle_get_message_string_from_resource_file(
 		else if( result == 0 )
 		{
 			result = resource_file_get_mui_file_type(
-				  resource_file,
-				  &mui_file_type,
-				  error );
+			          resource_file,
+			          &mui_file_type,
+			          error );
 
 			if( result == -1 )
 			{
@@ -3598,11 +3600,11 @@ int message_handle_get_message_string_from_resource_file(
 				resource_file = NULL;
 
 				result = message_handle_get_mui_resource_file_from_cache(
-					  message_handle,
-					  resource_filename,
-					  resource_filename_length,
-					  &resource_file,
-					  error );
+				          message_handle,
+				          resource_filename,
+				          resource_filename_length,
+				          &resource_file,
+				          error );
 
 				if( result == -1 )
 				{
@@ -3617,18 +3619,19 @@ int message_handle_get_message_string_from_resource_file(
 				}
 				else if( result == 0 )
 				{
-/* TODO add support to determine language string */
+					/* TODO add support to determine language string
+					 */
 					/* The MUI resource file path is: %PATH%/%LANGUAGE%/%FILENAME%.mui
 					 */
 					result = message_handle_get_resource_file_path(
-						  message_handle,
+					          message_handle,
 					          resource_filename,
 					          resource_filename_length,
 					          _SYSTEM_STRING( "en-US" ),
 					          5,
-						  &mui_resource_file_path,
-						  &mui_resource_file_path_size,
-						  error );
+					          &mui_resource_file_path,
+					          &mui_resource_file_path_size,
+					          error );
 
 					if( result == -1 )
 					{
@@ -3670,10 +3673,10 @@ int message_handle_get_message_string_from_resource_file(
 				if( resource_file != NULL )
 				{
 					result = resource_file_get_message_string(
-						  resource_file,
-						  message_identifier,
-						  message_string,
-						  error );
+					          resource_file,
+					          message_identifier,
+					          message_string,
+					          error );
 
 					if( result == -1 )
 					{
@@ -3827,12 +3830,12 @@ int message_handle_get_message_string(
 			goto on_error;
 		}
 		result = message_handle_get_message_string_from_resource_file(
-			  message_handle,
-			  resource_filename_string_segment,
-			  resource_filename_string_segment_size - 1,
-			  message_identifier,
-			  message_string,
-			  error );
+		          message_handle,
+		          resource_filename_string_segment,
+		          resource_filename_string_segment_size - 1,
+		          message_identifier,
+		          message_string,
+		          error );
 
 		if( result == -1 )
 		{
@@ -3982,11 +3985,11 @@ int message_handle_get_resource_file_by_provider_identifier(
 			goto on_error;
 		}
 		result = message_handle_get_resource_file_from_cache(
-			  message_handle,
-			  resource_filename_string_segment,
-			  resource_filename_string_segment_size - 1,
-			  resource_file,
-			  error );
+		          message_handle,
+		          resource_filename_string_segment,
+		          resource_filename_string_segment_size - 1,
+		          resource_file,
+		          error );
 
 		if( result == -1 )
 		{
@@ -4003,14 +4006,14 @@ int message_handle_get_resource_file_by_provider_identifier(
 		if( result == 0 )
 		{
 			result = message_handle_get_resource_file_path(
-				  message_handle,
-				  resource_filename_string_segment,
-				  resource_filename_string_segment_size - 1,
-				  NULL,
-				  0,
-				  &resource_file_path,
-				  &resource_file_path_size,
-				  error );
+			          message_handle,
+			          resource_filename_string_segment,
+			          resource_filename_string_segment_size - 1,
+			          NULL,
+			          0,
+			          &resource_file_path,
+			          &resource_file_path_size,
+			          error );
 
 			if( result == -1 )
 			{
@@ -4053,10 +4056,10 @@ int message_handle_get_resource_file_by_provider_identifier(
 		{
 			result = resource_file_get_provider(
 			          *resource_file,
-				  provider_identifier,
-				  provider_identifier_size,
-				  &provider,
-				  error );
+			          provider_identifier,
+			          provider_identifier_size,
+			          &provider,
+			          error );
 
 			if( result == -1 )
 			{

@@ -143,9 +143,9 @@ int evtxinput_determine_event_log_type_from_filename(
 	                   filename );
 
 	path_separator = system_string_search_character_reverse(
-			  filename,
-			  (system_character_t) LIBCPATH_SEPARATOR,
-			  filename_length );
+	                  filename,
+	                  (system_character_t) LIBCPATH_SEPARATOR,
+	                  filename_length );
 
 	if( path_separator == NULL )
 	{

@@ -89,7 +89,10 @@ int libevtx_template_definition_initialize(
 		 "%s: unable to clear template definition.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 internal_template_definition );
+
+		return( -1 );
 	}
 	if( libfwevt_template_initialize(
 	     &( internal_template_definition->wevt_template ),
@@ -344,7 +347,8 @@ int libevtx_template_definition_read(
 		libcnotify_printf(
 		 "\n" );
 	}
-#endif
+#endif /* defined( HAVE_DEBUG_OUTPUT ) */
+
 	return( 1 );
 
 on_error:

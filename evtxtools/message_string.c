@@ -182,10 +182,10 @@ int message_string_get_from_message_table_resource(
 		return( -1 );
 	}
 	result = libwrc_message_table_resource_get_index_by_identifier(
-		  message_table_resource,
-		  message_string->identifier,
-		  &message_index,
-		  error );
+	          message_table_resource,
+	          message_string->identifier,
+	          &message_index,
+	          error );
 
 	if( result == -1 )
 	{
@@ -203,16 +203,16 @@ int message_string_get_from_message_table_resource(
 	{
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 		result = libwrc_message_table_resource_get_utf16_string_size(
-			  message_table_resource,
-			  message_index,
-			  &( message_string->string_size ),
-			  error );
+		          message_table_resource,
+		          message_index,
+		          &( message_string->string_size ),
+		          error );
 #else
 		result = libwrc_message_table_resource_get_utf8_string_size(
-			  message_table_resource,
-			  message_index,
-			  &( message_string->string_size ),
-			  error );
+		          message_table_resource,
+		          message_index,
+		          &( message_string->string_size ),
+		          error );
 #endif
 		if( result != 1 )
 		{
@@ -242,18 +242,18 @@ int message_string_get_from_message_table_resource(
 		}
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 		result = libwrc_message_table_resource_get_utf16_string(
-			  message_table_resource,
-			  message_index,
-			  (uint16_t *) message_string->string,
-			  message_string->string_size,
-			  error );
+		          message_table_resource,
+		          message_index,
+		          (uint16_t *) message_string->string,
+		          message_string->string_size,
+		          error );
 #else
 		result = libwrc_message_table_resource_get_utf8_string(
-			  message_table_resource,
-			  message_index,
-			  (uint8_t *) message_string->string,
-			  message_string->string_size,
-			  error );
+		          message_table_resource,
+		          message_index,
+		          (uint8_t *) message_string->string,
+		          message_string->string_size,
+		          error );
 #endif
 		if( result != 1 )
 		{

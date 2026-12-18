@@ -91,11 +91,14 @@ int main(
 	 "evtxtools_output_initialize",
 	 evtx_test_tools_output_initialize )
 
-	/* TODO add tests for evtxtools_output_copyright_fprint */
+	/* TODO add tests for evtxtools_output_copyright_fprint
+	 */
 
-	/* TODO add tests for evtxtools_output_version_fprint */
+	/* TODO add tests for evtxtools_output_version_fprint
+	 */
 
-	/* TODO add tests for evtxtools_output_version_detailed_fprint */
+	/* TODO add tests for evtxtools_output_version_detailed_fprint
+	 */
 
 	return( EXIT_SUCCESS );
 

@@ -32,7 +32,8 @@
 extern "C" {
 #endif
 
-/* TODO add more types */
+/* TODO add more types
+ */
 enum REGISTRY_FILE_TYPES
 {
 	REGISTRY_FILE_TYPE_NTUSER_DAT,

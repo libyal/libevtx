@@ -26,8 +26,8 @@
 #include <file_stream.h>
 #include <types.h>
 
-#include "evtxtools_libevtx.h"
 #include "evtxtools_libcerror.h"
+#include "evtxtools_libevtx.h"
 
 #if defined( __cplusplus )
 extern "C" {

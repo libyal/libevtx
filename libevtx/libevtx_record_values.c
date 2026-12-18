@@ -26,6 +26,7 @@
 #include <types.h>
 
 #include "libevtx_byte_stream.h"
+#include "libevtx_definitions.h"
 #include "libevtx_io_handle.h"
 #include "libevtx_libcerror.h"
 #include "libevtx_libcnotify.h"
@@ -96,7 +97,12 @@ int libevtx_record_values_initialize(
 		 "%s: unable to clear record values.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *record_values );
+
+		*record_values = NULL;
+
+		return( -1 );
 	}
 	return( 1 );
 
@@ -200,7 +206,7 @@ int libevtx_record_values_clone(
      libevtx_record_values_t *source_record_values,
      libcerror_error_t **error )
 {
-	static char *function = "libevtx_record_values_free";
+	static char *function = "libevtx_record_values_clone";
 
 	if( destination_record_values == NULL )
 	{
@@ -488,18 +494,18 @@ int libevtx_record_values_read_header(
 		}
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 		result = libfdatetime_filetime_copy_to_utf16_string(
-			  filetime,
-			  (uint16_t *) filetime_string,
-			  32,
-			  LIBFDATETIME_STRING_FORMAT_TYPE_CTIME | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
-			  error );
+		          filetime,
+		          (uint16_t *) filetime_string,
+		          32,
+		          LIBFDATETIME_STRING_FORMAT_TYPE_CTIME | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+		          error );
 #else
 		result = libfdatetime_filetime_copy_to_utf8_string(
-			  filetime,
-			  (uint8_t *) filetime_string,
-			  32,
-			  LIBFDATETIME_STRING_FORMAT_TYPE_CTIME | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
-			  error );
+		          filetime,
+		          (uint8_t *) filetime_string,
+		          32,
+		          LIBFDATETIME_STRING_FORMAT_TYPE_CTIME | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+		          error );
 #endif
 		if( result != 1 )
 		{
@@ -531,7 +537,8 @@ int libevtx_record_values_read_header(
 			goto on_error;
 		}
 	}
-#endif
+#endif /* defined( HAVE_DEBUG_OUTPUT ) */
+
 	if( ( record_values->data_size < sizeof( evtx_event_record_header_t ) )
 	 || ( record_values->data_size > ( event_record_data_size - 4 ) ) )
 	{
@@ -760,7 +767,8 @@ int libevtx_record_values_read_xml_document(
 			goto on_error;
 		}
 	}
-#endif
+#endif /* defined( HAVE_DEBUG_OUTPUT ) */
+
 	return( 1 );
 
 on_error:
@@ -2254,11 +2262,11 @@ int libevtx_record_values_get_utf8_source_name_size(
 		else if( result == 0 )
 		{
 			result = libfwevt_xml_tag_get_attribute_by_utf8_name(
-				  record_values->provider_xml_tag,
-				  (uint8_t *) "Name",
-				  4,
-				  &provider_name_xml_tag,
-				  error );
+			          record_values->provider_xml_tag,
+			          (uint8_t *) "Name",
+			          4,
+			          &provider_name_xml_tag,
+			          error );
 
 			if( result == -1 )
 			{
@@ -2438,11 +2446,11 @@ int libevtx_record_values_get_utf8_source_name(
 		else if( result == 0 )
 		{
 			result = libfwevt_xml_tag_get_attribute_by_utf8_name(
-				  record_values->provider_xml_tag,
-				  (uint8_t *) "Name",
-				  4,
-				  &provider_name_xml_tag,
-				  error );
+			          record_values->provider_xml_tag,
+			          (uint8_t *) "Name",
+			          4,
+			          &provider_name_xml_tag,
+			          error );
 
 			if( result == -1 )
 			{
@@ -2622,11 +2630,11 @@ int libevtx_record_values_get_utf16_source_name_size(
 		else if( result == 0 )
 		{
 			result = libfwevt_xml_tag_get_attribute_by_utf8_name(
-				  record_values->provider_xml_tag,
-				  (uint8_t *) "Name",
-				  4,
-				  &provider_name_xml_tag,
-				  error );
+			          record_values->provider_xml_tag,
+			          (uint8_t *) "Name",
+			          4,
+			          &provider_name_xml_tag,
+			          error );
 
 			if( result == -1 )
 			{
@@ -2806,11 +2814,11 @@ int libevtx_record_values_get_utf16_source_name(
 		else if( result == 0 )
 		{
 			result = libfwevt_xml_tag_get_attribute_by_utf8_name(
-				  record_values->provider_xml_tag,
-				  (uint8_t *) "Name",
-				  4,
-				  &provider_name_xml_tag,
-				  error );
+			          record_values->provider_xml_tag,
+			          (uint8_t *) "Name",
+			          4,
+			          &provider_name_xml_tag,
+			          error );
 
 			if( result == -1 )
 			{
@@ -4624,6 +4632,7 @@ int libevtx_record_values_parse_data_xml_tag_by_template(
      libevtx_record_values_t *record_values,
      libfwevt_xml_tag_t *data_xml_tag,
      libfwevt_xml_tag_t *template_xml_tag,
+     int recursion_depth,
      libcerror_error_t **error )
 {
 	libfwevt_xml_tag_t *sub_data_xml_tag     = NULL;
@@ -4636,12 +4645,13 @@ int libevtx_record_values_parse_data_xml_tag_by_template(
 	uint8_t template_xml_tag_flags           = 0;
 	int attribute_index                      = 0;
 	int entry_index                          = 0;
-	int sub_element_index                    = 0;
 	int number_of_data_attributes            = 0;
 	int number_of_data_elements              = 0;
+	int number_of_strings                    = 0;
 	int number_of_template_attributes        = 0;
 	int number_of_template_elements          = 0;
 	int result                               = 0;
+	int sub_element_index                    = 0;
 
 	if( record_values == NULL )
 	{
@@ -4650,6 +4660,18 @@ int libevtx_record_values_parse_data_xml_tag_by_template(
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
 		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
 		 "%s: invalid record values.",
+		 function );
+
+		return( -1 );
+	}
+	if( ( recursion_depth < 0 )
+	 || ( recursion_depth > LIBEVTX_MAXIMUM_RECURSION_DEPTH ) )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid recursion depth value out of bounds.",
 		 function );
 
 		return( -1 );
@@ -4829,9 +4851,9 @@ int libevtx_record_values_parse_data_xml_tag_by_template(
 			goto on_error;
 		}
 		result = memory_compare(
-			  data_name,
-			  template_name,
-			  sizeof( uint8_t ) * template_name_size );
+		          data_name,
+		          template_name,
+		          sizeof( uint8_t ) * template_name_size );
 
 		memory_free(
 		 template_name );
@@ -4891,6 +4913,7 @@ int libevtx_record_values_parse_data_xml_tag_by_template(
 		          record_values,
 		          sub_data_xml_tag,
 		          sub_template_xml_tag,
+		          recursion_depth + 1,
 		          error );
 
 		if( result == -1 )
@@ -4944,6 +4967,31 @@ int libevtx_record_values_parse_data_xml_tag_by_template(
 		}
 		if( template_xml_tag_flags == LIBFWEVT_XML_TAG_FLAG_IS_TEMPLATE_DEFINITION )
 		{
+			if( libcdata_array_get_number_of_entries(
+			     record_values->strings_array,
+			     &number_of_strings,
+			     error ) != 1 )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+				 "%s: unable to retrieve number of strings.",
+				 function );
+
+				goto on_error;
+			}
+			if( number_of_strings >= LIBEVTX_MAXIMUM_NUMBER_OF_STRINGS )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_VALUE_EXCEEDS_MAXIMUM,
+				 "%s: invalid number of strings value exceeds maximum.",
+				 function );
+
+				goto on_error;
+			}
 			if( libcdata_array_append_entry(
 			     record_values->string_identifiers_array,
 			     &entry_index,
@@ -4976,62 +5024,66 @@ int libevtx_record_values_parse_data_xml_tag_by_template(
 			}
 		}
 	}
-	else for( sub_element_index = 0;
-	          sub_element_index < number_of_data_elements;
-	          sub_element_index++ )
+	else
 	{
-		if( libfwevt_xml_tag_get_element_by_index(
-		     data_xml_tag,
-		     sub_element_index,
-		     &sub_data_xml_tag,
-		     error ) != 1 )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve data sub element: %d.",
-			 function,
-			 sub_element_index );
-
-			goto on_error;
-		}
-		if( template_xml_tag != NULL )
+		for( sub_element_index = 0;
+		     sub_element_index < number_of_data_elements;
+		     sub_element_index++ )
 		{
 			if( libfwevt_xml_tag_get_element_by_index(
-			     template_xml_tag,
+			     data_xml_tag,
 			     sub_element_index,
-			     &sub_template_xml_tag,
+			     &sub_data_xml_tag,
 			     error ) != 1 )
 			{
 				libcerror_error_set(
 				 error,
 				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-				 "%s: unable to retrieve template sub element: %d.",
+				 "%s: unable to retrieve data sub element: %d.",
 				 function,
 				 sub_element_index );
 
 				goto on_error;
 			}
-		}
-		result = libevtx_record_values_parse_data_xml_tag_by_template(
-		          record_values,
-		          sub_data_xml_tag,
-		          sub_template_xml_tag,
-		          error );
+			if( template_xml_tag != NULL )
+			{
+				if( libfwevt_xml_tag_get_element_by_index(
+				     template_xml_tag,
+				     sub_element_index,
+				     &sub_template_xml_tag,
+				     error ) != 1 )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+					 "%s: unable to retrieve template sub element: %d.",
+					 function,
+					 sub_element_index );
 
-		if( result == -1 )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to parse event data sub element: %d XML tag.",
-			 function,
-			 sub_element_index );
+					goto on_error;
+				}
+			}
+			result = libevtx_record_values_parse_data_xml_tag_by_template(
+			          record_values,
+			          sub_data_xml_tag,
+			          sub_template_xml_tag,
+			          recursion_depth + 1,
+			          error );
 
-			goto on_error;
+			if( result == -1 )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+				 "%s: unable to parse event data sub element: %d XML tag.",
+				 function,
+				 sub_element_index );
+
+				goto on_error;
+			}
 		}
 	}
 	return( 1 );
@@ -5189,11 +5241,11 @@ int libevtx_record_values_parse_data(
 		goto on_error;
 	}
 	result = libfwevt_xml_tag_get_element_by_utf8_name(
-		  root_xml_tag,
-		  (uint8_t *) "EventData",
-		  9,
-		  &event_data_xml_tag,
-		  error );
+	          root_xml_tag,
+	          (uint8_t *) "EventData",
+	          9,
+	          &event_data_xml_tag,
+	          error );
 
 	if( result == -1 )
 	{
@@ -5209,11 +5261,11 @@ int libevtx_record_values_parse_data(
 	else if( result == 0 )
 	{
 		result = libfwevt_xml_tag_get_element_by_utf8_name(
-			  root_xml_tag,
-			  (uint8_t *) "ProcessingErrorData",
-			  19,
-			  &event_data_xml_tag,
-			  error );
+		          root_xml_tag,
+		          (uint8_t *) "ProcessingErrorData",
+		          19,
+		          &event_data_xml_tag,
+		          error );
 
 		if( result == -1 )
 		{
@@ -5232,10 +5284,11 @@ int libevtx_record_values_parse_data(
 		/* The EventData templates start with the EventData or ProcessingErrorData
 		 */
 		result = libevtx_record_values_parse_data_xml_tag_by_template(
-			  record_values,
-			  event_data_xml_tag,
-			  template_root_xml_tag,
-			  error );
+		          record_values,
+		          event_data_xml_tag,
+		          template_root_xml_tag,
+		          0,
+		          error );
 
 		if( result == -1 )
 		{
@@ -5252,11 +5305,11 @@ int libevtx_record_values_parse_data(
 	else
 	{
 		result = libfwevt_xml_tag_get_element_by_utf8_name(
-			  root_xml_tag,
-			  (uint8_t *) "UserData",
-			  8,
-			  &user_data_xml_tag,
-			  error );
+		          root_xml_tag,
+		          (uint8_t *) "UserData",
+		          8,
+		          &user_data_xml_tag,
+		          error );
 
 		if( result == -1 )
 		{
@@ -5307,10 +5360,11 @@ int libevtx_record_values_parse_data(
 					goto on_error;
 				}
 				result = libevtx_record_values_parse_data_xml_tag_by_template(
-					  record_values,
-					  element_xml_tag,
-					  template_root_xml_tag,
-					  error );
+				          record_values,
+				          element_xml_tag,
+				          template_root_xml_tag,
+				          0,
+				          error );
 
 				if( result == -1 )
 				{
@@ -5502,7 +5556,8 @@ int libevtx_record_values_get_utf8_string_size(
 
 		return( -1 );
 	}
-/* TODO if string_xml_value == NULL return 0 */
+	/* TODO if string_xml_value == NULL return 0
+	 */
 	if( libfwevt_xml_value_get_utf8_string_size(
 	     string_xml_value,
 	     utf8_string_size,
@@ -5713,7 +5768,8 @@ int libevtx_record_values_get_utf16_string_size(
 
 		return( -1 );
 	}
-/* TODO if string_xml_value == NULL return 0 */
+	/* TODO if string_xml_value == NULL return 0
+	 */
 	if( libfwevt_xml_value_get_utf16_string_size(
 	     string_xml_value,
 	     utf16_string_size,
@@ -5910,11 +5966,11 @@ int libevtx_record_values_get_data_size(
 			return( -1 );
 		}
 		result = libfwevt_xml_tag_get_element_by_utf8_name(
-			  root_xml_tag,
-			  (uint8_t *) "EventData",
-			  9,
-			  &event_data_xml_tag,
-			  error );
+		          root_xml_tag,
+		          (uint8_t *) "EventData",
+		          9,
+		          &event_data_xml_tag,
+		          error );
 
 		if( result == -1 )
 		{
@@ -5932,11 +5988,11 @@ int libevtx_record_values_get_data_size(
 			return( 0 );
 		}
 		result = libfwevt_xml_tag_get_element_by_utf8_name(
-			  event_data_xml_tag,
-			  (uint8_t *) "BinaryData",
-			  10,
-			  &binary_data_tag,
-			  error );
+		          event_data_xml_tag,
+		          (uint8_t *) "BinaryData",
+		          10,
+		          &binary_data_tag,
+		          error );
 
 		if( result == -1 )
 		{
@@ -6066,11 +6122,11 @@ int libevtx_record_values_get_data(
 			return( -1 );
 		}
 		result = libfwevt_xml_tag_get_element_by_utf8_name(
-			  root_xml_tag,
-			  (uint8_t *) "EventData",
-			  9,
-			  &event_data_xml_tag,
-			  error );
+		          root_xml_tag,
+		          (uint8_t *) "EventData",
+		          9,
+		          &event_data_xml_tag,
+		          error );
 
 		if( result == -1 )
 		{
@@ -6088,11 +6144,11 @@ int libevtx_record_values_get_data(
 			return( 0 );
 		}
 		result = libfwevt_xml_tag_get_element_by_utf8_name(
-			  event_data_xml_tag,
-			  (uint8_t *) "BinaryData",
-			  10,
-			  &binary_data_tag,
-			  error );
+		          event_data_xml_tag,
+		          (uint8_t *) "BinaryData",
+		          10,
+		          &binary_data_tag,
+		          error );
 
 		if( result == -1 )
 		{

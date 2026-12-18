@@ -26,10 +26,18 @@
 #endif
 
 #if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ )
+#if !defined( __USE_GNU )
 #define __USE_GNU
-#include <dlfcn.h>
-#undef __USE_GNU
+#define EVTX_TEST_DEFINITION_GNU
 #endif
+
+#include <dlfcn.h>
+
+#if defined( EVTX_TEST_DEFINITION_GNU )
+#undef __USE_GNU
+#undef EVTX_TEST_DEFINITION_GNU
+#endif
+#endif /* defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) */
 
 #include "evtx_test_memory.h"
 

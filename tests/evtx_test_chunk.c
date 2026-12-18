@@ -687,6 +687,9 @@ int evtx_test_chunk_read(
 	libevtx_io_handle_t *io_handle   = NULL;
 	uint8_t *chunk_data              = NULL;
 	void *memset_result              = NULL;
+	size_t first_record_offset       = 0;
+	uint32_t free_space_offset       = 0;
+	uint16_t number_of_records       = 0;
 	int result                       = 0;
 
 	/* Initialize test
@@ -1176,6 +1179,129 @@ int evtx_test_chunk_read(
 	 "chunk->flags",
 	 (int) ( chunk->flags & LIBEVTX_CHUNK_FLAG_IS_CORRUPTED ),
 	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_chunk_free(
+	          &chunk,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "chunk",
+	 chunk );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test chunk with corrupted normal record and corrupted/0x0a recovered records
+	 */
+	result = evtx_test_data_build_chunk(
+	          chunk_data,
+	          0,
+	          &first_record_offset,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Corrupt the normal record signature so reading the normal record fails
+	 */
+	chunk_data[ first_record_offset ] = 'X';
+
+	/* Place a corrupted recovered record, a valid 0x0a-prefixed recovered
+	 * record, and a trailing corrupted recovered record in free space
+	 */
+	byte_stream_copy_to_uint32_little_endian(
+	 &( chunk_data[ 48 ] ),
+	 free_space_offset );
+
+	chunk_data[ free_space_offset ]     = 0x2a;
+	chunk_data[ free_space_offset + 1 ] = 0x2a;
+	chunk_data[ free_space_offset + 2 ] = 0x00;
+	chunk_data[ free_space_offset + 3 ] = 0x00;
+
+	chunk_data[ free_space_offset + 64 ]     = 0x2a;
+	chunk_data[ free_space_offset + 65 ]     = 0x2a;
+	chunk_data[ free_space_offset + 66 ]     = 0x00;
+	chunk_data[ free_space_offset + 67 ]     = 0x00;
+	byte_stream_copy_from_uint32_little_endian(
+	 &( chunk_data[ free_space_offset + 68 ] ),
+	 (uint32_t) 40 );
+	byte_stream_copy_from_uint64_little_endian(
+	 &( chunk_data[ free_space_offset + 72 ] ),
+	 (uint64_t) 99 );
+	chunk_data[ free_space_offset + 88 ]     = 0x0a;
+	byte_stream_copy_from_uint32_little_endian(
+	 &( chunk_data[ free_space_offset + 100 ] ),
+	 (uint32_t) 40 );
+
+	chunk_data[ free_space_offset + 128 ] = 0x2a;
+	chunk_data[ free_space_offset + 129 ] = 0x2a;
+	chunk_data[ free_space_offset + 130 ] = 0x00;
+	chunk_data[ free_space_offset + 131 ] = 0x00;
+
+	result = libevtx_chunk_initialize(
+	          &chunk,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "chunk",
+	 chunk );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_chunk_read(
+	          chunk,
+	          io_handle,
+	          file_io_handle,
+	          0,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_chunk_get_number_of_recovered_records(
+	          chunk,
+	          &number_of_records,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_EQUAL_UINT16(
+	 "number_of_records",
+	 number_of_records,
+	 (uint16_t) 2 );
 
 	EVTX_TEST_ASSERT_IS_NULL(
 	 "error",
@@ -2243,6 +2369,6 @@ int main(
 on_error:
 	return( EXIT_FAILURE );
 
-#endif /* defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT ) */
+#endif
 }
 

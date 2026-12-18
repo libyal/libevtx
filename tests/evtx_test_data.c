@@ -98,6 +98,10 @@ const uint8_t evtx_test_data_value_qualifiers_utf16[ 4 ] = {
 	'5', 0x00, 0x00, 0x00
 };
 
+const uint8_t evtx_test_data_value_qualifiers_utf16_short[ 2 ] = {
+	'5', 0x00
+};
+
 const uint8_t evtx_test_data_value_event_identifier[ 2 ] = {
 	0xe8, 0x03
 };
@@ -629,6 +633,112 @@ int evtx_test_bxml_append_fragment_header(
 	return( 1 );
 }
 
+/* Appends an empty self-closing element <name/>
+ * Returns 1 if successful or -1 on error
+ */
+int evtx_test_bxml_append_empty_element(
+     evtx_test_bxml_t *bxml,
+     const char *element_name )
+{
+	size_t size_patch_offset = 0;
+
+	if( evtx_test_bxml_start_element(
+	     bxml,
+	     element_name,
+	     0,
+	     &size_patch_offset ) != 1 )
+	{
+		return( -1 );
+	}
+	if( evtx_test_bxml_append_uint8(
+	     bxml,
+	     0x03 ) != 1 )
+	{
+		return( -1 );
+	}
+	evtx_test_bxml_patch_size(
+	 bxml,
+	 size_patch_offset );
+
+	return( 1 );
+}
+
+/* Appends a <Data Name="attr_value">[subst]</Data> element
+ * Returns 1 if successful or -1 on error
+ */
+int evtx_test_bxml_append_named_data_element(
+     evtx_test_bxml_t *bxml,
+     const char *attribute_value,
+     uint16_t substitution_index,
+     uint8_t value_type )
+{
+	size_t attribute_patch = 0;
+	size_t element_patch   = 0;
+
+	if( evtx_test_bxml_start_element(
+	     bxml,
+	     "Data",
+	     1,
+	     &element_patch ) != 1 )
+	{
+		return( -1 );
+	}
+	attribute_patch = bxml->offset;
+
+	if( evtx_test_bxml_append_uint32(
+	     bxml,
+	     0 ) != 1 )
+	{
+		return( -1 );
+	}
+	if( evtx_test_bxml_append_uint8(
+	     bxml,
+	     0x06 ) != 1 )
+	{
+		return( -1 );
+	}
+	if( evtx_test_bxml_append_inline_name(
+	     bxml,
+	     "Name" ) != 1 )
+	{
+		return( -1 );
+	}
+	if( evtx_test_bxml_append_value_utf16(
+	     bxml,
+	     attribute_value ) != 1 )
+	{
+		return( -1 );
+	}
+	evtx_test_bxml_patch_size(
+	 bxml,
+	 attribute_patch );
+
+	if( evtx_test_bxml_append_uint8(
+	     bxml,
+	     0x02 ) != 1 )
+	{
+		return( -1 );
+	}
+	if( evtx_test_bxml_append_optional_substitution(
+	     bxml,
+	     substitution_index,
+	     value_type ) != 1 )
+	{
+		return( -1 );
+	}
+	if( evtx_test_bxml_append_uint8(
+	     bxml,
+	     0x04 ) != 1 )
+	{
+		return( -1 );
+	}
+	evtx_test_bxml_patch_size(
+	 bxml,
+	 element_patch );
+
+	return( 1 );
+}
+
 /* Builds a complete EVTX event record inside chunk_buffer at record_offset
  * Sets *record_size to the total record size (including 24-byte header and trailing 4-byte size copy)
  * Returns 1 if successful or -1 on error
@@ -645,15 +755,19 @@ int evtx_test_data_build_record(
 {
 	evtx_test_bxml_t bxml;
 
-	static char *function       = "evtx_test_data_build_record";
-	size_t attribute_patch      = 0;
-	size_t element_patch        = 0;
-	size_t event_patch          = 0;
-	size_t sub_element_patch    = 0;
-	size_t system_patch         = 0;
-	size_t template_size_patch  = 0;
-	size_t total_size           = 0;
-	uint8_t qualifiers_type     = 0x06;
+	static char *function         = "evtx_test_data_build_record";
+	size_t attribute_patch        = 0;
+	size_t element_patch          = 0;
+	size_t event_patch            = 0;
+	size_t inner_data_start       = 0;
+	size_t inner_template_patch   = 0;
+	size_t inner_value_size_patch = 0;
+	size_t sub_element_patch      = 0;
+	size_t system_patch           = 0;
+	size_t template_size_patch    = 0;
+	size_t total_size             = 0;
+	uint8_t qualifiers_type       = 0x06;
+	int element_index             = 0;
 
 	if( chunk_buffer == NULL )
 	{
@@ -705,9 +819,10 @@ int evtx_test_data_build_record(
 	{
 		goto on_error;
 	}
-	if( mode == EVTX_TEST_RECORD_MODE_MINIMAL )
+	if( ( mode == EVTX_TEST_RECORD_MODE_MINIMAL )
+	 || ( mode == EVTX_TEST_RECORD_MODE_MISSING_ATTRIBUTES ) )
 	{
-		/* Minimal inline <Event><System><EventID>1000</EventID><Level>4</Level></System></Event>
+		/* Minimal inline <Event><System>...</System></Event>
 		 */
 		if( evtx_test_bxml_start_element(
 		     &bxml,
@@ -736,6 +851,27 @@ int evtx_test_data_build_record(
 		     0x02 ) != 1 )
 		{
 			goto on_error;
+		}
+		if( mode == EVTX_TEST_RECORD_MODE_MISSING_ATTRIBUTES )
+		{
+			if( evtx_test_bxml_append_empty_element(
+			     &bxml,
+			     "Provider" ) != 1 )
+			{
+				goto on_error;
+			}
+			if( evtx_test_bxml_append_empty_element(
+			     &bxml,
+			     "TimeCreated" ) != 1 )
+			{
+				goto on_error;
+			}
+			if( evtx_test_bxml_append_empty_element(
+			     &bxml,
+			     "Security" ) != 1 )
+			{
+				goto on_error;
+			}
 		}
 		if( evtx_test_bxml_start_element(
 		     &bxml,
@@ -809,6 +945,15 @@ int evtx_test_data_build_record(
 		 &bxml,
 		 system_patch );
 
+		if( mode == EVTX_TEST_RECORD_MODE_MISSING_ATTRIBUTES )
+		{
+			if( evtx_test_bxml_append_empty_element(
+			     &bxml,
+			     "EventData" ) != 1 )
+			{
+				goto on_error;
+			}
+		}
 		/* Close Event element
 		 */
 		if( evtx_test_bxml_append_uint8(
@@ -823,6 +968,294 @@ int evtx_test_data_build_record(
 
 		/* EOF token
 		 */
+		if( evtx_test_bxml_append_uint8(
+		     &bxml,
+		     0x00 ) != 1 )
+		{
+			goto on_error;
+		}
+	}
+	else if( mode == EVTX_TEST_RECORD_MODE_EXCESSIVE_STRINGS )
+	{
+		/* Outer TemplateInstance with 65 <Item> elements referencing a single
+		 * nested BINARY_XML template containing 64 <Data> leaves (65 * 64 = 4160 > 4096)
+		 */
+		if( evtx_test_bxml_append_uint8(
+		     &bxml,
+		     0x0c ) != 1 )
+		{
+			goto on_error;
+		}
+		if( evtx_test_bxml_append_uint8(
+		     &bxml,
+		     0x01 ) != 1 )
+		{
+			goto on_error;
+		}
+		if( evtx_test_bxml_append_uint32(
+		     &bxml,
+		     0x11223344 ) != 1 )
+		{
+			goto on_error;
+		}
+		if( evtx_test_bxml_append_uint32(
+		     &bxml,
+		     (uint32_t) ( bxml.offset + 4 ) ) != 1 )
+		{
+			goto on_error;
+		}
+		if( evtx_test_bxml_append_uint32(
+		     &bxml,
+		     0 ) != 1 )
+		{
+			goto on_error;
+		}
+		if( evtx_test_bxml_append_bytes(
+		     &bxml,
+		     evtx_test_data_value_guid,
+		     16 ) != 1 )
+		{
+			goto on_error;
+		}
+		template_size_patch = bxml.offset;
+
+		if( evtx_test_bxml_append_uint32(
+		     &bxml,
+		     0 ) != 1 )
+		{
+			goto on_error;
+		}
+		if( evtx_test_bxml_append_fragment_header(
+		     &bxml ) != 1 )
+		{
+			goto on_error;
+		}
+		if( evtx_test_bxml_start_element(
+		     &bxml,
+		     "Event",
+		     0,
+		     &event_patch ) != 1 )
+		{
+			goto on_error;
+		}
+		if( evtx_test_bxml_append_uint8(
+		     &bxml,
+		     0x02 ) != 1 )
+		{
+			goto on_error;
+		}
+		if( evtx_test_bxml_start_element(
+		     &bxml,
+		     "EventData",
+		     0,
+		     &element_patch ) != 1 )
+		{
+			goto on_error;
+		}
+		if( evtx_test_bxml_append_uint8(
+		     &bxml,
+		     0x02 ) != 1 )
+		{
+			goto on_error;
+		}
+		for( element_index = 0;
+		     element_index < 65;
+		     element_index++ )
+		{
+			if( evtx_test_bxml_append_simple_substitution_element(
+			     &bxml,
+			     "I",
+			     0,
+			     0x21 ) != 1 )
+			{
+				goto on_error;
+			}
+		}
+		if( evtx_test_bxml_append_uint8(
+		     &bxml,
+		     0x04 ) != 1 )
+		{
+			goto on_error;
+		}
+		evtx_test_bxml_patch_size(
+		 &bxml,
+		 element_patch );
+
+		if( evtx_test_bxml_append_uint8(
+		     &bxml,
+		     0x04 ) != 1 )
+		{
+			goto on_error;
+		}
+		evtx_test_bxml_patch_size(
+		 &bxml,
+		 event_patch );
+
+		if( evtx_test_bxml_append_uint8(
+		     &bxml,
+		     0x00 ) != 1 )
+		{
+			goto on_error;
+		}
+		evtx_test_bxml_patch_size(
+		 &bxml,
+		 template_size_patch );
+
+		/* Outer TemplateInstanceValues: 1 BINARY_XML value
+		 */
+		if( evtx_test_bxml_append_uint32(
+		     &bxml,
+		     1 ) != 1 )
+		{
+			goto on_error;
+		}
+		inner_value_size_patch = bxml.offset;
+
+		if( evtx_test_bxml_append_value_descriptor(
+		     &bxml,
+		     0,
+		     0x21 ) != 1 )
+		{
+			goto on_error;
+		}
+		inner_data_start = bxml.offset;
+
+		/* Inner FragmentHeader + TemplateInstance with 64 <D> leaves
+		 */
+		if( evtx_test_bxml_append_fragment_header(
+		     &bxml ) != 1 )
+		{
+			goto on_error;
+		}
+		if( evtx_test_bxml_append_uint8(
+		     &bxml,
+		     0x0c ) != 1 )
+		{
+			goto on_error;
+		}
+		if( evtx_test_bxml_append_uint8(
+		     &bxml,
+		     0x01 ) != 1 )
+		{
+			goto on_error;
+		}
+		if( evtx_test_bxml_append_uint32(
+		     &bxml,
+		     0x22334455 ) != 1 )
+		{
+			goto on_error;
+		}
+		if( evtx_test_bxml_append_uint32(
+		     &bxml,
+		     (uint32_t) ( bxml.offset + 4 ) ) != 1 )
+		{
+			goto on_error;
+		}
+		if( evtx_test_bxml_append_uint32(
+		     &bxml,
+		     0 ) != 1 )
+		{
+			goto on_error;
+		}
+		if( evtx_test_bxml_append_bytes(
+		     &bxml,
+		     evtx_test_data_value_guid,
+		     16 ) != 1 )
+		{
+			goto on_error;
+		}
+		inner_template_patch = bxml.offset;
+
+		if( evtx_test_bxml_append_uint32(
+		     &bxml,
+		     0 ) != 1 )
+		{
+			goto on_error;
+		}
+		if( evtx_test_bxml_append_fragment_header(
+		     &bxml ) != 1 )
+		{
+			goto on_error;
+		}
+		if( evtx_test_bxml_start_element(
+		     &bxml,
+		     "G",
+		     0,
+		     &sub_element_patch ) != 1 )
+		{
+			goto on_error;
+		}
+		if( evtx_test_bxml_append_uint8(
+		     &bxml,
+		     0x02 ) != 1 )
+		{
+			goto on_error;
+		}
+		for( element_index = 0;
+		     element_index < 64;
+		     element_index++ )
+		{
+			if( evtx_test_bxml_append_simple_substitution_element(
+			     &bxml,
+			     "D",
+			     0,
+			     0x01 ) != 1 )
+			{
+				goto on_error;
+			}
+		}
+		if( evtx_test_bxml_append_uint8(
+		     &bxml,
+		     0x04 ) != 1 )
+		{
+			goto on_error;
+		}
+		evtx_test_bxml_patch_size(
+		 &bxml,
+		 sub_element_patch );
+
+		if( evtx_test_bxml_append_uint8(
+		     &bxml,
+		     0x00 ) != 1 )
+		{
+			goto on_error;
+		}
+		evtx_test_bxml_patch_size(
+		 &bxml,
+		 inner_template_patch );
+
+		/* Inner TemplateInstanceValues: 1 UTF-16LE string ("5")
+		 */
+		if( evtx_test_bxml_append_uint32(
+		     &bxml,
+		     1 ) != 1 )
+		{
+			goto on_error;
+		}
+		if( evtx_test_bxml_append_value_descriptor(
+		     &bxml,
+		     sizeof( evtx_test_data_value_qualifiers_utf16_short ),
+		     0x01 ) != 1 )
+		{
+			goto on_error;
+		}
+		if( evtx_test_bxml_append_bytes(
+		     &bxml,
+		     evtx_test_data_value_qualifiers_utf16_short,
+		     sizeof( evtx_test_data_value_qualifiers_utf16_short ) ) != 1 )
+		{
+			goto on_error;
+		}
+		if( evtx_test_bxml_append_uint8(
+		     &bxml,
+		     0x00 ) != 1 )
+		{
+			goto on_error;
+		}
+		byte_stream_copy_from_uint16_little_endian(
+		 &( bxml.buffer[ inner_value_size_patch ] ),
+		 (uint16_t) ( bxml.offset - inner_data_start ) );
+
 		if( evtx_test_bxml_append_uint8(
 		     &bxml,
 		     0x00 ) != 1 )
@@ -951,7 +1384,7 @@ int evtx_test_data_build_record(
 		     &bxml,
 		     "Guid",
 		     1,
-		     0x0f,
+		     ( mode == EVTX_TEST_RECORD_MODE_EMPTY_ATTR_AND_BINARY ) ? 0x0e : 0x0f,
 		     0 ) != 1 )
 		{
 			goto on_error;
@@ -982,7 +1415,8 @@ int evtx_test_data_build_record(
 		}
 		attribute_patch = bxml.offset;
 
-		if( mode == EVTX_TEST_RECORD_MODE_UTF16_QUALIFIERS )
+		if( ( mode == EVTX_TEST_RECORD_MODE_UTF16_QUALIFIERS )
+		 || ( mode == EVTX_TEST_RECORD_MODE_UTF16_QUALIFIERS_UNTERMINATED ) )
 		{
 			qualifiers_type = 0x01;
 		}
@@ -1262,6 +1696,50 @@ int evtx_test_data_build_record(
 			 &bxml,
 			 element_patch );
 		}
+		else if( mode == EVTX_TEST_RECORD_MODE_TEMPLATE_MATCH )
+		{
+			/* EventData element matching evtx_test_template_definition_data1
+			 */
+			if( evtx_test_bxml_start_element(
+			     &bxml,
+			     "EventData",
+			     0,
+			     &element_patch ) != 1 )
+			{
+				goto on_error;
+			}
+			if( evtx_test_bxml_append_uint8(
+			     &bxml,
+			     0x02 ) != 1 )
+			{
+				goto on_error;
+			}
+			if( evtx_test_bxml_append_named_data_element(
+			     &bxml,
+			     "name",
+			     10,
+			     0x01 ) != 1 )
+			{
+				goto on_error;
+			}
+			if( evtx_test_bxml_append_named_data_element(
+			     &bxml,
+			     "value",
+			     11,
+			     0x01 ) != 1 )
+			{
+				goto on_error;
+			}
+			if( evtx_test_bxml_append_uint8(
+			     &bxml,
+			     0x04 ) != 1 )
+			{
+				goto on_error;
+			}
+			evtx_test_bxml_patch_size(
+			 &bxml,
+			 element_patch );
+		}
 		else
 		{
 			/* EventData element
@@ -1350,25 +1828,55 @@ int evtx_test_data_build_record(
 		}
 		/* Value descriptors: uint16 size, uint8 type, uint8 0
 		 */
-		if( evtx_test_bxml_append_value_descriptor(
-		     &bxml,
-		     sizeof( evtx_test_data_value_source_name ),
-		     0x01 ) != 1 )
+		if( mode == EVTX_TEST_RECORD_MODE_EMPTY_ATTR_AND_BINARY )
 		{
-			goto on_error;
+			if( evtx_test_bxml_append_value_descriptor(
+			     &bxml,
+			     0,
+			     0x01 ) != 1 )
+			{
+				goto on_error;
+			}
+			if( evtx_test_bxml_append_value_descriptor(
+			     &bxml,
+			     sizeof( evtx_test_data_value_binary ),
+			     0x0e ) != 1 )
+			{
+				goto on_error;
+			}
 		}
-		if( evtx_test_bxml_append_value_descriptor(
-		     &bxml,
-		     sizeof( evtx_test_data_value_guid ),
-		     0x0f ) != 1 )
+		else
 		{
-			goto on_error;
+			if( evtx_test_bxml_append_value_descriptor(
+			     &bxml,
+			     sizeof( evtx_test_data_value_source_name ),
+			     0x01 ) != 1 )
+			{
+				goto on_error;
+			}
+			if( evtx_test_bxml_append_value_descriptor(
+			     &bxml,
+			     sizeof( evtx_test_data_value_guid ),
+			     0x0f ) != 1 )
+			{
+				goto on_error;
+			}
 		}
 		if( mode == EVTX_TEST_RECORD_MODE_UTF16_QUALIFIERS )
 		{
 			if( evtx_test_bxml_append_value_descriptor(
 			     &bxml,
 			     sizeof( evtx_test_data_value_qualifiers_utf16 ),
+			     0x01 ) != 1 )
+			{
+				goto on_error;
+			}
+		}
+		else if( mode == EVTX_TEST_RECORD_MODE_UTF16_QUALIFIERS_UNTERMINATED )
+		{
+			if( evtx_test_bxml_append_value_descriptor(
+			     &bxml,
+			     sizeof( evtx_test_data_value_qualifiers_utf16_short ),
 			     0x01 ) != 1 )
 			{
 				goto on_error;
@@ -1460,28 +1968,54 @@ int evtx_test_data_build_record(
 		{
 			goto on_error;
 		}
-		if( evtx_test_bxml_append_value_descriptor(
-		     &bxml,
-		     sizeof( evtx_test_data_value_binary ),
-		     0x0e ) != 1 )
+		if( mode == EVTX_TEST_RECORD_MODE_EMPTY_ATTR_AND_BINARY )
 		{
-			goto on_error;
+			if( evtx_test_bxml_append_value_descriptor(
+			     &bxml,
+			     0,
+			     0x0e ) != 1 )
+			{
+				goto on_error;
+			}
+		}
+		else
+		{
+			if( evtx_test_bxml_append_value_descriptor(
+			     &bxml,
+			     sizeof( evtx_test_data_value_binary ),
+			     0x0e ) != 1 )
+			{
+				goto on_error;
+			}
 		}
 		/* Value payloads
 		 */
-		if( evtx_test_bxml_append_bytes(
-		     &bxml,
-		     evtx_test_data_value_source_name,
-		     sizeof( evtx_test_data_value_source_name ) ) != 1 )
+		if( mode == EVTX_TEST_RECORD_MODE_EMPTY_ATTR_AND_BINARY )
 		{
-			goto on_error;
+			if( evtx_test_bxml_append_bytes(
+			     &bxml,
+			     evtx_test_data_value_binary,
+			     sizeof( evtx_test_data_value_binary ) ) != 1 )
+			{
+				goto on_error;
+			}
 		}
-		if( evtx_test_bxml_append_bytes(
-		     &bxml,
-		     evtx_test_data_value_guid,
-		     sizeof( evtx_test_data_value_guid ) ) != 1 )
+		else
 		{
-			goto on_error;
+			if( evtx_test_bxml_append_bytes(
+			     &bxml,
+			     evtx_test_data_value_source_name,
+			     sizeof( evtx_test_data_value_source_name ) ) != 1 )
+			{
+				goto on_error;
+			}
+			if( evtx_test_bxml_append_bytes(
+			     &bxml,
+			     evtx_test_data_value_guid,
+			     sizeof( evtx_test_data_value_guid ) ) != 1 )
+			{
+				goto on_error;
+			}
 		}
 		if( mode == EVTX_TEST_RECORD_MODE_UTF16_QUALIFIERS )
 		{
@@ -1489,6 +2023,16 @@ int evtx_test_data_build_record(
 			     &bxml,
 			     evtx_test_data_value_qualifiers_utf16,
 			     sizeof( evtx_test_data_value_qualifiers_utf16 ) ) != 1 )
+			{
+				goto on_error;
+			}
+		}
+		else if( mode == EVTX_TEST_RECORD_MODE_UTF16_QUALIFIERS_UNTERMINATED )
+		{
+			if( evtx_test_bxml_append_bytes(
+			     &bxml,
+			     evtx_test_data_value_qualifiers_utf16_short,
+			     sizeof( evtx_test_data_value_qualifiers_utf16_short ) ) != 1 )
 			{
 				goto on_error;
 			}
@@ -1579,12 +2123,15 @@ int evtx_test_data_build_record(
 		{
 			goto on_error;
 		}
-		if( evtx_test_bxml_append_bytes(
-		     &bxml,
-		     evtx_test_data_value_binary,
-		     sizeof( evtx_test_data_value_binary ) ) != 1 )
+		if( mode != EVTX_TEST_RECORD_MODE_EMPTY_ATTR_AND_BINARY )
 		{
-			goto on_error;
+			if( evtx_test_bxml_append_bytes(
+			     &bxml,
+			     evtx_test_data_value_binary,
+			     sizeof( evtx_test_data_value_binary ) ) != 1 )
+			{
+				goto on_error;
+			}
 		}
 		/* Outer EOF token
 		 */

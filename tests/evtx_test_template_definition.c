@@ -21,6 +21,7 @@
 
 #include <common.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -405,9 +406,12 @@ uint8_t evtx_test_template_definition_error_data1[ 8 ] = {
 int evtx_test_template_definition_read(
      void )
 {
+	uint8_t corrupt_template_data[ sizeof( evtx_test_template_definition_data1 ) ];
+
 	libcerror_error_t *error                           = NULL;
 	libevtx_io_handle_t *io_handle                     = NULL;
 	libevtx_template_definition_t *template_definition = NULL;
+	void *memcpy_result                                = NULL;
 	int result                                         = 0;
 
 	/* Initialize test
@@ -586,6 +590,75 @@ int evtx_test_template_definition_read(
 
 	/* Test read without data
 	 */
+	result = libevtx_template_definition_read(
+	          (libevtx_internal_template_definition_t *) template_definition,
+	          io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test read with unsupported ASCII codepage
+	 */
+	io_handle->ascii_codepage = -1;
+
+	result = libevtx_template_definition_read(
+	          (libevtx_internal_template_definition_t *) template_definition,
+	          io_handle,
+	          &error );
+
+	io_handle->ascii_codepage = LIBEVTX_CODEPAGE_WINDOWS_1252;
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test read with corrupt XML document in template data
+	 */
+	memcpy_result = memory_copy(
+	                 corrupt_template_data,
+	                 evtx_test_template_definition_data1,
+	                 sizeof( evtx_test_template_definition_data1 ) );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
+
+	corrupt_template_data[ 40 ] = 0xff;
+
+	result = libevtx_template_definition_set_data(
+	          template_definition,
+	          corrupt_template_data,
+	          sizeof( corrupt_template_data ),
+	          0,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	result = libevtx_template_definition_read(
 	          (libevtx_internal_template_definition_t *) template_definition,
 	          io_handle,

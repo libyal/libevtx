@@ -957,7 +957,8 @@ int resource_file_get_message_table_resource(
 
 		goto on_error;
 	}
-/* TODO add support for ascii codepage */
+	/* TODO add support for ascii codepage
+	 */
 	if( libwrc_message_table_resource_read(
 	     safe_message_table_resource,
 	     resource_data,
@@ -2242,7 +2243,7 @@ int resource_file_get_event(
      libfwevt_event_t **event,
      libcerror_error_t **error )
 {
-	static char *function = "resource_file_get_event_message_identifier";
+	static char *function = "resource_file_get_event";
 	int result            = 0;
 
 	if( resource_file == NULL )
@@ -2288,10 +2289,10 @@ int resource_file_get_event(
 	else if( result != 0 )
 	{
 		result = libfwevt_provider_get_event_by_identifier(
-			  *provider,
-			  event_identifier,
-			  event,
-			  error );
+		          *provider,
+		          event_identifier,
+		          event,
+		          error );
 
 		if( result == -1 )
 		{
@@ -2412,10 +2413,10 @@ int resource_file_get_template_definition(
 	if( template_offset != 0 )
 	{
 		result = libfwevt_provider_get_template_by_offset(
-			  safe_provider,
-			  template_offset,
-			  template_definition,
-			  error );
+		          safe_provider,
+		          template_offset,
+		          template_definition,
+		          error );
 
 		if( result == -1 )
 		{

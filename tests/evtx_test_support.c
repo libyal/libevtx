@@ -279,6 +279,22 @@ int evtx_test_check_file_signature(
 	libcerror_error_free(
 	 &error );
 
+	result = libevtx_check_file_signature(
+	          "nonexistent_evtx_test_file.evtx",
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	if( source != NULL )
 	{
 #if defined( HAVE_EVTX_TEST_MEMORY )
@@ -389,6 +405,22 @@ int evtx_test_check_file_signature_wide(
 
 	result = libevtx_check_file_signature_wide(
 	          L"",
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_check_file_signature_wide(
+	          L"nonexistent_evtx_test_file.evtx",
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
@@ -638,14 +670,49 @@ int evtx_test_check_file_signature_file_io_handle(
 	libcerror_error_free(
 	 &error );
 
-	result = evtx_test_close_file_io_handle(
-	          &file_io_handle,
+	/* Test check file signature with closed handle and data too small
+	 */
+	result = libbfio_handle_close(
+	          file_io_handle,
 	          &error );
 
 	EVTX_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
 	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_check_file_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "file_io_handle",
+	 file_io_handle );
 
 	EVTX_TEST_ASSERT_IS_NULL(
 	 "error",

@@ -75,9 +75,9 @@ DISTCLEANFILES = \
 	config.log \
 	libevtx.pc \
 	libevtx.spec \
+	po/Makevars \
 	Makefile \
-	Makefile.in \
-	po/Makevars
+	Makefile.in
 
 pkgconfigdir = $(libdir)/pkgconfig
 

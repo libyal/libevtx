@@ -392,7 +392,7 @@ int registry_file_open(
 				goto on_error;
 			}
 			name = system_string_allocate(
-				name_size );
+			        name_size );
 
 			if( name == NULL )
 			{
@@ -407,16 +407,16 @@ int registry_file_open(
 			}
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 			result = libregf_key_get_utf16_name(
-				  registry_file->root_key,
-				  (uint16_t *) name,
-				  name_size,
-				  error );
+			          registry_file->root_key,
+			          (uint16_t *) name,
+			          name_size,
+			          error );
 #else
 			result = libregf_key_get_utf8_name(
-				  registry_file->root_key,
-				  (uint8_t *) name,
-				  name_size,
-				  error );
+			          registry_file->root_key,
+			          (uint8_t *) name,
+			          name_size,
+			          error );
 #endif
 			if( result != 1 )
 			{
@@ -431,7 +431,8 @@ int registry_file_open(
 			}
 			result = 0;
 
-/* TODO what about Windows NT4 */
+			/* TODO what about Windows NT4
+			 */
 			if( name_size == 13 )
 			{
 				/* Root key used by Windows 2000, XP, 2003
@@ -525,11 +526,11 @@ int registry_file_open(
 	                       sub_key_path );
 
 	result = libregf_key_get_sub_key_by_utf8_path(
-		  registry_file->base_key,
-		  (uint8_t *) sub_key_path,
-		  sub_key_path_length,
-		  &sub_key,
-		  error );
+	          registry_file->base_key,
+	          (uint8_t *) sub_key_path,
+	          sub_key_path_length,
+	          &sub_key,
+	          error );
 
 	if( result == -1 )
 	{
@@ -551,11 +552,11 @@ int registry_file_open(
 		                     value_name );
 
 		result = libregf_key_get_value_by_utf8_name(
-			  sub_key,
-			  (uint8_t *) value_name,
-			  value_name_length,
-			  &value,
-			  error );
+		          sub_key,
+		          (uint8_t *) value_name,
+		          value_name_length,
+		          &value,
+		          error );
 
 		if( result == -1 )
 		{
@@ -622,11 +623,11 @@ int registry_file_open(
 	                       sub_key_path );
 
 	result = libregf_key_get_sub_key_by_utf8_path(
-		  registry_file->base_key,
-		  (uint8_t *) sub_key_path,
-		  sub_key_path_length,
-		  &( registry_file->control_set1_key ),
-		  error );
+	          registry_file->base_key,
+	          (uint8_t *) sub_key_path,
+	          sub_key_path_length,
+	          &( registry_file->control_set1_key ),
+	          error );
 
 	if( result == -1 )
 	{
@@ -648,11 +649,11 @@ int registry_file_open(
 	                       sub_key_path );
 
 	result = libregf_key_get_sub_key_by_utf8_path(
-		  registry_file->base_key,
-		  (uint8_t *) sub_key_path,
-		  sub_key_path_length,
-		  &( registry_file->control_set2_key ),
-		  error );
+	          registry_file->base_key,
+	          (uint8_t *) sub_key_path,
+	          sub_key_path_length,
+	          &( registry_file->control_set2_key ),
+	          error );
 
 	if( result == -1 )
 	{
@@ -673,7 +674,8 @@ int registry_file_open(
 		if( ( registry_file->current_control_set != 1 )
 		 && ( registry_file->current_control_set != 2 ) )
 		{
-/* TODO print debug notification */
+			/* TODO print debug notification
+			 */
 			registry_file->current_control_set = 1;
 		}
 		if( ( registry_file->current_control_set == 1 )

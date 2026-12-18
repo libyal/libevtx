@@ -597,7 +597,8 @@ int libevtx_chunk_read(
 		}
 #endif
 		chunk_data_offset += 384;
-/* TODO can free_space_offset be 0 ? */
+/* TODO can free_space_offset be 0 ?
+ */
 
 		if( ( free_space_offset < chunk_data_offset )
 		 || ( free_space_offset > chunk_data_size ) )
@@ -668,12 +669,12 @@ int libevtx_chunk_read(
 			}
 #endif
 			result = libevtx_record_values_read_header(
-				  record_values,
-				  io_handle,
-				  chunk_data,
-				  chunk_data_size,
-				  chunk_data_offset,
-				  error );
+			          record_values,
+			          io_handle,
+			          chunk_data,
+			          chunk_data_size,
+			          chunk_data_offset,
+			          error );
 
 			if( result == -1 )
 			{
@@ -781,7 +782,8 @@ int libevtx_chunk_read(
 				 last_event_record_identifier );
 			}
 #endif
-			/* TODO mark this as corruption ? */
+			/* TODO mark this as corruption ?
+			 */
 		}
 	}
 	if( chunk_data_offset < chunk_data_size )
@@ -802,7 +804,8 @@ int libevtx_chunk_read(
 #endif
 		while( chunk_data_offset < ( chunk_data_size - 4 ) )
 		{
-/* TODO optimize scan ? */
+			/* TODO optimize scan ?
+			 */
 			if( memory_compare(
 			     &( chunk_data[ chunk_data_offset ] ),
 			     evtx_event_record_signature,
@@ -890,7 +893,8 @@ int libevtx_chunk_read(
 						{
 							result = 1;
 						}
-/* TODO what about 0x00 allow it ? */
+					/* TODO what about 0x00 allow it ?
+					 */
 					}
 					if( result != 0 )
 					{

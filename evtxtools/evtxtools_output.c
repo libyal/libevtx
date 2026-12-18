@@ -30,9 +30,9 @@
 #include "evtxtools_libclocale.h"
 #include "evtxtools_libevtx.h"
 #include "evtxtools_libfdatetime.h"
+#include "evtxtools_libfguid.h"
 #include "evtxtools_libfvalue.h"
 #include "evtxtools_libfwnt.h"
-#include "evtxtools_libfguid.h"
 #include "evtxtools_libuna.h"
 #include "evtxtools_output.h"
 
@@ -171,7 +171,8 @@ void evtxtools_output_version_detailed_fprint(
 	 ", libbfio %s",
 	 LIBBFIO_VERSION_STRING );
 
-/* TODO libfcache, libfdata */
+/* TODO libfcache, libfdata
+ */
 
 	fprintf(
 	 stream,

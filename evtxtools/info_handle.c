@@ -30,8 +30,8 @@
 #include "evtxinput.h"
 #include "evtxtools_libcerror.h"
 #include "evtxtools_libclocale.h"
-#include "evtxtools_libfdatetime.h"
 #include "evtxtools_libevtx.h"
+#include "evtxtools_libfdatetime.h"
 #include "info_handle.h"
 
 #define INFO_HANDLE_NOTIFY_STREAM	stdout
@@ -94,7 +94,12 @@ int info_handle_initialize(
 		 "%s: unable to clear info handle.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *info_handle );
+
+		*info_handle = NULL;
+
+		return( -1 );
 	}
 	if( libevtx_file_initialize(
 	     &( ( *info_handle )->input_file ),
@@ -418,7 +423,7 @@ int info_handle_file_fprint(
      libcerror_error_t **error )
 {
 	const system_character_t *event_log_type = NULL;
-	static char *function                    = "evtxinfo_file_info_fprint";
+	static char *function                    = "info_handle_file_fprint";
 	uint32_t flags                           = 0;
 	uint16_t major_version                   = 0;
 	uint16_t minor_version                   = 0;

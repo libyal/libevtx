@@ -23,19 +23,17 @@
 #define _EVTXTOOLS_WIDE_STRING_H
 
 #include <common.h>
-#include <wide_string.h>
 #include <types.h>
+#include <wide_string.h>
 
 #if defined( __cplusplus )
 extern "C" {
 #endif
 
 #if !defined( wide_string_compare_no_case )
-
 #define wide_string_compare_no_case( string1, string2, size ) \
 	evtxtools_wide_string_compare_no_case( string1, string2, size )
-
-#endif /* !defined( wide_string_compare_no_case ) */
+#endif
 
 #if defined( TOWLOWER ) && !defined( HAVE_WCSNCASECMP ) && !defined( HAVE_WCSCASECMP ) && !defined( WINAPI )
 

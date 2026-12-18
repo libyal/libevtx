@@ -32,8 +32,8 @@
 #include <libregf_definitions.h>
 #include <libregf_file.h>
 #include <libregf_key.h>
-#include <libregf_value.h>
 #include <libregf_types.h>
+#include <libregf_value.h>
 
 #else
 
@@ -46,7 +46,7 @@
 
 #include <libregf.h>
 
-#endif
+#endif /* defined( HAVE_LOCAL_LIBREGF ) */
 
-#endif
+#endif /* !defined( _EVTXTOOLS_LIBREGF_H ) */
 

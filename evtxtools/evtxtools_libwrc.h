@@ -37,8 +37,8 @@
 #include <libwrc_resource_item.h>
 #include <libwrc_stream.h>
 #include <libwrc_string_table_resource.h>
-#include <libwrc_version_information_resource.h>
 #include <libwrc_types.h>
+#include <libwrc_version_information_resource.h>
 
 #else
 

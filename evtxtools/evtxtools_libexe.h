@@ -44,7 +44,7 @@
 
 #include <libexe.h>
 
-#endif
+#endif /* defined( HAVE_LOCAL_LIBEXE ) */
 
-#endif
+#endif /* !defined( _EVTXTOOLS_LIBEXE_H ) */
 

@@ -44,7 +44,7 @@
 
 #include <libcdirectory.h>
 
-#endif
+#endif /* defined( HAVE_LOCAL_LIBCDIRECTORY ) */
 
-#endif
+#endif /* !defined( _EVTXTOOLS_LIBCDIRECTORY_H ) */
 

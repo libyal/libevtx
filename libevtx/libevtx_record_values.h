@@ -303,6 +303,13 @@ int libevtx_record_values_get_utf16_user_security_identifier(
      size_t utf16_string_size,
      libcerror_error_t **error );
 
+int libevtx_record_values_parse_data_xml_tag_by_template(
+     libevtx_record_values_t *record_values,
+     libfwevt_xml_tag_t *data_xml_tag,
+     libfwevt_xml_tag_t *template_xml_tag,
+     int recursion_depth,
+     libcerror_error_t **error );
+
 int libevtx_record_values_parse_data(
      libevtx_record_values_t *record_values,
      libevtx_io_handle_t *io_handle,

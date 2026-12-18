@@ -384,9 +384,9 @@ int main( int argc, char * const argv[] )
 	if( option_export_format != NULL )
 	{
 		result = export_handle_set_export_format(
-			  evtxexport_export_handle,
-			  option_export_format,
-			  &error );
+		          evtxexport_export_handle,
+		          option_export_format,
+		          &error );
 
 		if( result == -1 )
 		{
@@ -406,9 +406,9 @@ int main( int argc, char * const argv[] )
 	if( option_export_mode != NULL )
 	{
 		result = export_handle_set_export_mode(
-			  evtxexport_export_handle,
-			  option_export_mode,
-			  &error );
+		          evtxexport_export_handle,
+		          option_export_mode,
+		          &error );
 
 		if( result == -1 )
 		{
@@ -429,9 +429,9 @@ int main( int argc, char * const argv[] )
 	 || ( result == 0 ) )
 	{
 		result = export_handle_set_event_log_type_from_filename(
-			  evtxexport_export_handle,
-			  source,
-			  &error );
+		          evtxexport_export_handle,
+		          source,
+		          &error );
 
 		if( result == -1 )
 		{

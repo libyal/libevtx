@@ -25,14 +25,14 @@
 #include <types.h>
 #include <wide_string.h>
 
+#include "libevtx_chunk.h"
 #include "libevtx_chunks_table.h"
 #include "libevtx_codepage.h"
-#include "libevtx_chunk.h"
 #include "libevtx_debug.h"
 #include "libevtx_definitions.h"
+#include "libevtx_file.h"
 #include "libevtx_i18n.h"
 #include "libevtx_io_handle.h"
-#include "libevtx_file.h"
 #include "libevtx_libbfio.h"
 #include "libevtx_libcerror.h"
 #include "libevtx_libcnotify.h"
@@ -350,12 +350,12 @@ int libevtx_file_open(
 	     filename_length + 1,
 	     error ) != 1 )
 	{
-                libcerror_error_set(
-                 error,
-                 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-                 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-                 "%s: unable to set filename in file IO handle.",
-                 function );
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+		 "%s: unable to set filename in file IO handle.",
+		 function );
 
 		goto on_error;
 	}
@@ -490,12 +490,12 @@ int libevtx_file_open_wide(
 	     filename_length + 1,
 	     error ) != 1 )
 	{
-                libcerror_error_set(
-                 error,
-                 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-                 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-                 "%s: unable to set filename in file IO handle.",
-                 function );
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+		 "%s: unable to set filename in file IO handle.",
+		 function );
 
 		goto on_error;
 	}
@@ -665,7 +665,7 @@ on_error:
 	{
 		libbfio_handle_close(
 		 file_io_handle,
-		 error );
+		 NULL );
 	}
 	return( -1 );
 }
@@ -725,7 +725,8 @@ int libevtx_file_close(
 			}
 		}
 	}
-#endif
+#endif /* defined( HAVE_DEBUG_OUTPUT ) */
+
 	if( internal_file->file_io_handle_opened_in_library != 0 )
 	{
 		if( libbfio_handle_close(
@@ -990,7 +991,8 @@ int libevtx_file_open_read(
 	internal_file->io_handle->chunks_data_size = file_size
 	                                           - internal_file->io_handle->chunks_data_offset;
 
-/* TODO clone function ? */
+	/* TODO clone function ?
+	 */
 	if( libfdata_vector_initialize(
 	     &( internal_file->chunks_vector ),
 	     (size64_t) internal_file->io_handle->chunk_size,
@@ -1066,7 +1068,8 @@ int libevtx_file_open_read(
 
 		goto on_error;
 	}
-/* TODO clone function ? */
+	/* TODO clone function ?
+	 */
 	if( libfdata_list_initialize(
 	     &( internal_file->records_list ),
 	     (intptr_t *) chunks_table,
@@ -1086,7 +1089,8 @@ int libevtx_file_open_read(
 
 		goto on_error;
 	}
-	/* The chunks_table is managed by the list */
+	/* The chunks_table is managed by the list
+	 */
 
 	if( libfdata_list_initialize(
 	     &( internal_file->recovered_records_list ),
@@ -1331,7 +1335,8 @@ int libevtx_file_open_read(
 						goto on_error;
 					}
 				}
-/* TODO cache record values ? */
+			/* TODO cache record values ?
+			 */
 			}
 			if( libevtx_chunk_get_number_of_recovered_records(
 			     chunk,
@@ -1382,7 +1387,8 @@ int libevtx_file_open_read(
 
 					goto on_error;
 				}
-/* TODO check for and remove duplicate identifiers ? */
+				/* TODO check for and remove duplicate identifiers ?
+				 */
 				/* The chunk index is stored in the element data size
 				 */
 				if( libfdata_list_append_element(
@@ -1473,10 +1479,10 @@ int libevtx_file_open_read(
 				goto on_error;
 			}
 			read_count = libbfio_handle_read_buffer(
-				      file_io_handle,
-				      trailing_data,
-				      trailing_data_size,
-				      error );
+			              file_io_handle,
+			              trailing_data,
+			              trailing_data_size,
+			              error );
 
 			if( read_count != (ssize_t) trailing_data_size )
 			{
