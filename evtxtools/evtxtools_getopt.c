@@ -516,6 +516,7 @@ void evtxtools_getopt_usage_fprint(
 }
 
 /* Determines the getopt options string
+ * Returns 1 if successful or -1 on error
  */
 int evtxtools_getopt_get_options_string(
      const evtxtools_option_t *options,

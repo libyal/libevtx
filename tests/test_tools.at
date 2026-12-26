@@ -242,7 +242,7 @@ SETUP_HELPER_FUNCTIONS
 
 RUN_TEST_BINARIES(
   [SKIP_TOOLS_TESTS],
-  [tools_info_handle tools_message_handle tools_message_string tools_output tools_path_handle tools_registry_file tools_resource_file tools_signal])
+  [tools_evtxinput tools_export_handle tools_getopt tools_info_handle tools_log_handle tools_message_handle tools_message_string tools_output tools_path_handle tools_registry_file tools_resource_file tools_signal])
 
 RUN_TEST_EVTXTOOL_AND_COMPARE_STDOUT(
   [evtxinfo],

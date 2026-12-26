@@ -1,6 +1,7 @@
 MSVSCPP_FILES = \
 	evtx_test_chunk/evtx_test_chunk.vcproj \
 	evtx_test_chunks_table/evtx_test_chunks_table.vcproj \
+	evtx_test_debug/evtx_test_debug.vcproj \
 	evtx_test_error/evtx_test_error.vcproj \
 	evtx_test_file/evtx_test_file.vcproj \
 	evtx_test_io_handle/evtx_test_io_handle.vcproj \
@@ -9,7 +10,11 @@ MSVSCPP_FILES = \
 	evtx_test_record_values/evtx_test_record_values.vcproj \
 	evtx_test_support/evtx_test_support.vcproj \
 	evtx_test_template_definition/evtx_test_template_definition.vcproj \
+	evtx_test_tools_evtxinput/evtx_test_tools_evtxinput.vcproj \
+	evtx_test_tools_export_handle/evtx_test_tools_export_handle.vcproj \
+	evtx_test_tools_getopt/evtx_test_tools_getopt.vcproj \
 	evtx_test_tools_info_handle/evtx_test_tools_info_handle.vcproj \
+	evtx_test_tools_log_handle/evtx_test_tools_log_handle.vcproj \
 	evtx_test_tools_message_handle/evtx_test_tools_message_handle.vcproj \
 	evtx_test_tools_message_string/evtx_test_tools_message_string.vcproj \
 	evtx_test_tools_output/evtx_test_tools_output.vcproj \

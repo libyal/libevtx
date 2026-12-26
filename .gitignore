@@ -141,6 +141,7 @@ stamp-h[1-9]
 /tests/evtx_test_chunk
 /tests/evtx_test_chunks_table
 /tests/evtx_test_data
+/tests/evtx_test_debug
 /tests/evtx_test_error
 /tests/evtx_test_file
 /tests/evtx_test_io_handle
@@ -149,7 +150,11 @@ stamp-h[1-9]
 /tests/evtx_test_record_values
 /tests/evtx_test_support
 /tests/evtx_test_template_definition
+/tests/evtx_test_tools_evtxinput
+/tests/evtx_test_tools_export_handle
+/tests/evtx_test_tools_getopt
 /tests/evtx_test_tools_info_handle
+/tests/evtx_test_tools_log_handle
 /tests/evtx_test_tools_message_handle
 /tests/evtx_test_tools_message_string
 /tests/evtx_test_tools_output

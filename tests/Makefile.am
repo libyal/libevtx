@@ -45,6 +45,7 @@ check_SCRIPTS = \
 check_PROGRAMS = \
 	evtx_test_chunk \
 	evtx_test_chunks_table \
+	evtx_test_debug \
 	evtx_test_error \
 	evtx_test_file \
 	evtx_test_io_handle \
@@ -53,7 +54,11 @@ check_PROGRAMS = \
 	evtx_test_record_values \
 	evtx_test_support \
 	evtx_test_template_definition \
+	evtx_test_tools_evtxinput \
+	evtx_test_tools_export_handle \
+	evtx_test_tools_getopt \
 	evtx_test_tools_info_handle \
+	evtx_test_tools_log_handle \
 	evtx_test_tools_message_handle \
 	evtx_test_tools_message_string \
 	evtx_test_tools_output \
@@ -111,6 +116,19 @@ evtx_test_chunks_table_LDADD = \
 	@LIBCNOTIFY_LIBADD@ \
 	@LIBCLOCALE_LIBADD@ \
 	@LIBCDATA_LIBADD@ \
+	../libevtx/libevtx.la \
+	@LIBCERROR_LIBADD@
+
+evtx_test_debug_SOURCES = \
+	evtx_test_debug.c \
+	evtx_test_libbfio.h \
+	evtx_test_libcerror.h \
+	evtx_test_libevtx.h \
+	evtx_test_macros.h \
+	evtx_test_unused.h
+
+evtx_test_debug_LDADD = \
+	@LIBBFIO_LIBADD@ \
 	../libevtx/libevtx.la \
 	@LIBCERROR_LIBADD@
 
@@ -267,6 +285,65 @@ evtx_test_template_definition_LDADD = \
 	../libevtx/libevtx.la \
 	@LIBCERROR_LIBADD@
 
+evtx_test_tools_evtxinput_SOURCES = \
+	../evtxtools/evtxinput.c ../evtxtools/evtxinput.h \
+	evtx_test_libcerror.h \
+	evtx_test_macros.h \
+	evtx_test_tools_evtxinput.c \
+	evtx_test_unused.h
+
+evtx_test_tools_evtxinput_LDADD = \
+	@LIBCERROR_LIBADD@
+
+evtx_test_tools_export_handle_SOURCES = \
+	../evtxtools/evtxinput.c ../evtxtools/evtxinput.h \
+	../evtxtools/export_handle.c ../evtxtools/export_handle.h \
+	../evtxtools/log_handle.c ../evtxtools/log_handle.h \
+	../evtxtools/message_handle.c ../evtxtools/message_handle.h \
+	../evtxtools/message_string.c ../evtxtools/message_string.h \
+	../evtxtools/path_handle.c ../evtxtools/path_handle.h \
+	../evtxtools/registry_file.c ../evtxtools/registry_file.h \
+	../evtxtools/resource_file.c ../evtxtools/resource_file.h \
+	evtx_test_data.c evtx_test_data.h \
+	evtx_test_libcerror.h \
+	evtx_test_macros.h \
+	evtx_test_memory.c evtx_test_memory.h \
+	evtx_test_tools_export_handle.c \
+	evtx_test_unused.h
+
+evtx_test_tools_export_handle_LDADD = \
+	@LIBWRC_LIBADD@ \
+	@LIBREGF_LIBADD@ \
+	@LIBEXE_LIBADD@ \
+	@LIBFWEVT_LIBADD@ \
+	@LIBFVALUE_LIBADD@ \
+	@LIBFWNT_LIBADD@ \
+	@LIBFGUID_LIBADD@ \
+	@LIBFDATETIME_LIBADD@ \
+	@LIBFDATA_LIBADD@ \
+	@LIBFCACHE_LIBADD@ \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBCDIRECTORY_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	../libevtx/libevtx.la \
+	@LIBCERROR_LIBADD@
+
+evtx_test_tools_getopt_SOURCES = \
+	../evtxtools/evtxtools_getopt.c ../evtxtools/evtxtools_getopt.h \
+	evtx_test_libcerror.h \
+	evtx_test_macros.h \
+	evtx_test_tools_getopt.c \
+	evtx_test_unused.h
+
+evtx_test_tools_getopt_LDADD = \
+	@LIBCNOTIFY_LIBADD@
+
 evtx_test_tools_info_handle_SOURCES = \
 	../evtxtools/evtxinput.c ../evtxtools/evtxinput.h \
 	../evtxtools/info_handle.c ../evtxtools/info_handle.h \
@@ -278,6 +355,18 @@ evtx_test_tools_info_handle_SOURCES = \
 
 evtx_test_tools_info_handle_LDADD = \
 	@LIBCLOCALE_LIBADD@ \
+	../libevtx/libevtx.la \
+	@LIBCERROR_LIBADD@
+
+evtx_test_tools_log_handle_SOURCES = \
+	../evtxtools/log_handle.c ../evtxtools/log_handle.h \
+	evtx_test_libcerror.h \
+	evtx_test_macros.h \
+	evtx_test_memory.c evtx_test_memory.h \
+	evtx_test_tools_log_handle.c \
+	evtx_test_unused.h
+
+evtx_test_tools_log_handle_LDADD = \
 	../libevtx/libevtx.la \
 	@LIBCERROR_LIBADD@
 

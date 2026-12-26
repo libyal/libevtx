@@ -116,19 +116,19 @@ int libevtx_checksum_calculate_little_endian_crc32(
 	}
 	*crc32 = initial_value ^ (uint32_t) 0xffffffffUL;
 
-        if( libevtx_checksum_crc32_table_computed == 0 )
+	if( libevtx_checksum_crc32_table_computed == 0 )
 	{
 		libevtx_checksum_initialize_crc32_table();
 	}
-        for( buffer_offset = 0;
+	for( buffer_offset = 0;
 	     buffer_offset < size;
 	     buffer_offset++ )
 	{
 		crc32_table_index = ( *crc32 ^ buffer[ buffer_offset ] ) & 0x000000ffUL;
 
 		*crc32 = libevtx_checksum_crc32_table[ crc32_table_index ] ^ ( *crc32 >> 8 );
-        }
-        *crc32 ^= 0xffffffffUL;
+	}
+	*crc32 ^= 0xffffffffUL;
 
 	return( 1 );
 }
@@ -183,18 +183,18 @@ int libevtx_checksum_calculate_little_endian_weak_crc32(
 	}
 	*crc32 = initial_value;
 
-        if( libevtx_checksum_crc32_table_computed == 0 )
+	if( libevtx_checksum_crc32_table_computed == 0 )
 	{
 		libevtx_checksum_initialize_crc32_table();
 	}
-        for( buffer_offset = 0;
+	for( buffer_offset = 0;
 	     buffer_offset < size;
 	     buffer_offset++ )
 	{
 		crc32_table_index = ( *crc32 ^ buffer[ buffer_offset ] ) & 0x000000ffUL;
 
 		*crc32 = libevtx_checksum_crc32_table[ crc32_table_index ] ^ ( *crc32 >> 8 );
-        }
-        return( 1 );
+	}
+	return( 1 );
 }
 

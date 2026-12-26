@@ -133,10 +133,10 @@ void evtxtools_output_version_fprint(
 	{
 		return;
 	}
-        fprintf(
+	fprintf(
 	 stream,
 	 "%s %s\n\n",
-         program,
+	 program,
 	 LIBEVTX_VERSION_STRING );
 }
 
@@ -154,10 +154,10 @@ void evtxtools_output_version_detailed_fprint(
 	{
 		return;
 	}
-        fprintf(
+	fprintf(
 	 stream,
 	 "%s %s (libevtx %s",
-         program,
+	 program,
 	 LIBEVTX_VERSION_STRING,
 	 LIBEVTX_VERSION_STRING );
 
@@ -194,7 +194,7 @@ void evtxtools_output_version_detailed_fprint(
 	 ", libfwnt %s",
 	 LIBFWNT_VERSION_STRING );
 
-        fprintf(
+	fprintf(
 	 stream,
 	 ")\n\n" );
 }

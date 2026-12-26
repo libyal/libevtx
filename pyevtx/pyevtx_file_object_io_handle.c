@@ -100,12 +100,7 @@ int pyevtx_file_object_io_handle_initialize(
 		 "%s: unable to clear file object IO handle.",
 		 function );
 
-		PyMem_Free(
-		 *file_object_io_handle );
-
-		*file_object_io_handle = NULL;
-
-		return( -1 );
+		goto on_error;
 	}
 	( *file_object_io_handle )->file_object = file_object;
 
@@ -729,10 +724,10 @@ ssize_t pyevtx_file_object_write_buffer(
 	{
 #if PY_MAJOR_VERSION >= 3
 		method_name = PyUnicode_FromString(
-		               "write" );
+			       "write" );
 #else
 		method_name = PyString_FromString(
-		               "write" );
+			       "write" );
 #endif
 #if PY_MAJOR_VERSION >= 3
 		argument_string = PyBytes_FromStringAndSize(
