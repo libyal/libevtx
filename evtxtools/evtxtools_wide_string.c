@@ -38,7 +38,7 @@
 int evtxtools_wide_string_compare_no_case(
      const wchar_t *string1,
      const wchar_t *string2,
-     size_t comparision_length )
+     size_t comparison_length )
 {
 	wint_t character1 = 0;
 	wint_t character2 = 0;
@@ -47,7 +47,7 @@ int evtxtools_wide_string_compare_no_case(
 	{
 		return( 0 );
 	}
-	while( comparision_length > 0 )
+	while( comparison_length > 0 )
 	{
 		character1 = towlower( *string1 );
 		character2 = towlower( *string2 );
@@ -60,7 +60,7 @@ int evtxtools_wide_string_compare_no_case(
 		string1++;
 		string2++;
 
-		comparision_length--;
+		comparison_length--;
 	}
 	return( 0 );
 }

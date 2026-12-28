@@ -29,7 +29,7 @@ TODO
   - cache template events
   - cache template definitions
 * tests
-  - evtexport: handle "Provider identifier" in debug ouput
+  - evtexport: handle "Provider identifier" in debug output
 
 * XML output change
   - Keywords add no leading 0's

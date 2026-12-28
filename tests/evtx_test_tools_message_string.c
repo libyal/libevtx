@@ -273,6 +273,45 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the message_string_get_from_message_table_resource function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_tools_message_string_get_from_message_table_resource(
+     void )
+{
+	libcerror_error_t *error = NULL;
+	int result               = 0;
+
+	/* Test error cases
+	 */
+	result = message_string_get_from_message_table_resource(
+	          NULL,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -295,6 +334,10 @@ int main(
 	EVTX_TEST_RUN(
 	 "message_string_free",
 	 evtx_test_tools_message_string_free );
+
+	EVTX_TEST_RUN(
+	 "message_string_get_from_message_table_resource",
+	 evtx_test_tools_message_string_get_from_message_table_resource );
 
 	return( EXIT_SUCCESS );
 

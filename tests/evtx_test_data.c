@@ -2495,3 +2495,1401 @@ int evtx_test_data_build_chunk(
 	}
 	return( 1 );
 }
+/*
+ * Generates a synthetic registry file (hive) image
+ *
+ * The image consists of a base block, a single hive bin and cells that
+ * contain a root key, sub keys and values, similar to a Windows SYSTEM hive.
+ * Returns a pointer to the generated image or NULL on error
+ */
+
+#define EVTX_TEST_DATA_REGISTRY_NUMBER_OF_KEYS	19
+#define EVTX_TEST_DATA_REGISTRY_NUMBER_OF_VALUES	11
+
+/* Key names, in placement order
+ */
+static const char *const evtx_test_data_registry_key_names[ EVTX_TEST_DATA_REGISTRY_NUMBER_OF_KEYS ] = {
+	"$$$PROTO.HIV",                          /* 0 root key */
+	"Microsoft",                                /* 1 */
+	"Windows NT",                                 /* 2 */
+	"CurrentVersion",                              /* 3 SOFTWARE CurrentVersion */
+	"Windows",                                   /* 4 */
+	"CurrentVersion",                              /* 5 WINEVT CurrentVersion */
+	"WINEVT",                                      /* 6 */
+	"Publishers",                                 /* 7 */
+	"{11111111-1111-1111-1111-111111111111}",     /* 8 provider identifier */
+	"ControlSet001",                                /* 9 */
+	"Services",                                   /* 10 */
+	"Eventlog",                                    /* 11 */
+	"System",                                       /* 12 */
+	"TestEventSource1",                             /* 13 */
+	"ControlSet002",                                /* 14 */
+	"Services",                                   /* 15 */
+	"Eventlog",                                    /* 16 */
+	"System",                                       /* 17 */
+	"TestEventSource2"                              /* 18 */
+};
+
+/* Parent key index per key, -1 for the root key
+ */
+static const int evtx_test_data_registry_key_parent[ EVTX_TEST_DATA_REGISTRY_NUMBER_OF_KEYS ] = {
+	-1, 0, 1, 2, 1, 4, 5, 6, 7, 0, 9, 10, 11, 12, 0, 14, 15, 16, 17
+};
+
+/* Number of sub keys per key, in placement order
+ */
+static const int evtx_test_data_registry_key_sub_key_counts[ EVTX_TEST_DATA_REGISTRY_NUMBER_OF_KEYS ] = {
+	3, 2, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0
+};
+
+/* Sub key indices per key, flattened in placement order
+ */
+static const int evtx_test_data_registry_key_sub_keys[ 18 ] = {
+	1, 9, 14, 2, 4, 3, 5, 6, 7, 8, 10, 11, 12, 13, 15, 16, 17, 18
+};
+
+/* Number of values per key, in placement order
+ */
+static const int evtx_test_data_registry_key_value_counts[ EVTX_TEST_DATA_REGISTRY_NUMBER_OF_KEYS ] = {
+	0, 0, 0, 1, 0, 0, 0, 0, 4, 1, 0, 0, 0, 4, 0, 0, 0, 0, 1
+};
+
+/* Value indices per key, flattened in placement order
+ */
+static const int evtx_test_data_registry_key_values[ 11 ] = {
+	0, 1, 6, 7, 8, 5, 2, 3, 9, 10, 4
+};
+
+/* Value names, in placement order
+ */
+static const char *const evtx_test_data_registry_value_names[ EVTX_TEST_DATA_REGISTRY_NUMBER_OF_VALUES ] = {
+	"SystemRoot",
+	"TestValue",
+	"TestValue1",
+	"TestValue2",
+	"TestValue1",
+	"Current",
+	"ResourceFileName",
+	"MessageFileName",
+	"ParameterFileName",
+	"EventMessageFile",
+	"ParameterMessageFile"
+};
+
+/* Value types, in placement order
+ */
+static const uint32_t evtx_test_data_registry_value_types[ EVTX_TEST_DATA_REGISTRY_NUMBER_OF_VALUES ] = {
+	0x00000001, 0x00000001, 0x00000001, 0x00000004, 0x00000001, 0x00000004,
+	0x00000001, 0x00000001, 0x00000001, 0x00000001, 0x00000001
+};
+
+/* Value string data, in placement order; NULL for values with inline data
+ */
+static const char *const evtx_test_data_registry_value_strings[ EVTX_TEST_DATA_REGISTRY_NUMBER_OF_VALUES ] = {
+	"C:\\Windows",
+	"TestProviderValue",
+	"TestStringValue1",
+	NULL,
+	"TestStringValue2",
+	NULL,
+	"evtx_test_resource_file.dll",
+	"evtx_test_message_file.dll",
+	"evtx_test_parameter_file.dll",
+	"evtx_test_event_message_file.dll",
+	"evtx_test_parameter_message_file.dll"
+};
+
+/* Value inline data sizes, in placement order; 0 for values with external data
+ */
+static const size_t evtx_test_data_registry_value_inline_sizes[ EVTX_TEST_DATA_REGISTRY_NUMBER_OF_VALUES ] = {
+	0, 0, 0, 4, 0, 4, 0, 0, 0, 0, 0
+};
+
+/* Value inline data, in placement order
+ */
+static const uint32_t evtx_test_data_registry_value_inline_data[ EVTX_TEST_DATA_REGISTRY_NUMBER_OF_VALUES ] = {
+	0x00000000, 0x00000000, 0x00000000, 0x12345678, 0x00000000, 0x00000001,
+	0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000
+};
+
+/* Returns the total size of a hive bin cell that contains payload_size bytes
+ * A cell consists of a 4-byte size prefix and the payload data and the
+ * total cell size is a multiple of 8
+ */
+static size_t evtx_test_data_registry_cell_size(
+               size_t payload_size )
+{
+	size_t cell_size = 0;
+
+	cell_size = payload_size + 4;
+	cell_size = ( ( cell_size + 7 ) / 8 ) * 8;
+
+	return( cell_size );
+}
+
+uint8_t *evtx_test_data_generate_registry_file(
+          size_t *file_size,
+          libcerror_error_t **error )
+{
+	static char *function = "evtx_test_data_generate_registry_file";
+	uint8_t *file_data    = NULL;
+	size_t file_data_size = 0;
+	size_t bin_area_size  = 0;
+	size_t cursor         = 0;
+	size_t key_area_offset[ EVTX_TEST_DATA_REGISTRY_NUMBER_OF_KEYS ];
+	size_t sub_key_list_area_offset[ EVTX_TEST_DATA_REGISTRY_NUMBER_OF_KEYS ];
+	size_t values_list_area_offset[ EVTX_TEST_DATA_REGISTRY_NUMBER_OF_KEYS ];
+	size_t value_key_area_offset[ EVTX_TEST_DATA_REGISTRY_NUMBER_OF_VALUES ];
+	size_t value_data_area_offset[ EVTX_TEST_DATA_REGISTRY_NUMBER_OF_VALUES ];
+	size_t sub_key_list_position = 0;
+	size_t value_position        = 0;
+	size_t calculated_xor32_checksum = 0;
+	size_t checksum_offset       = 0;
+	size_t key_index             = 0;
+	size_t value_index           = 0;
+	size_t name_length           = 0;
+	size_t string_length         = 0;
+	size_t string_index          = 0;
+	size_t sub_key_index         = 0;
+	size_t number_of_sub_keys    = 0;
+	size_t number_of_values      = 0;
+	size_t parent_key_index      = 0;
+	size_t sub_key_count         = 0;
+	size_t value_count           = 0;
+	size_t inline_size           = 0;
+	uint32_t value_32bit         = 0;
+	uint8_t *named_key_data      = NULL;
+	uint8_t *sub_key_list_data   = NULL;
+	uint8_t *values_list_data    = NULL;
+	uint8_t *value_key_data      = NULL;
+	uint8_t *value_data          = NULL;
+
+	if( file_size == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid file size.",
+		 function );
+
+		return( NULL );
+	}
+	/* Compute the cell offsets
+	 */
+	cursor = 32;
+
+	for( key_index = 0;
+	     key_index < (size_t) EVTX_TEST_DATA_REGISTRY_NUMBER_OF_KEYS;
+	     key_index++ )
+	{
+		key_area_offset[ key_index ] = cursor;
+
+		name_length = narrow_string_length(
+		               evtx_test_data_registry_key_names[ key_index ] );
+
+		cursor += evtx_test_data_registry_cell_size(
+		           76 + name_length );
+	}
+	for( key_index = 0;
+	     key_index < (size_t) EVTX_TEST_DATA_REGISTRY_NUMBER_OF_KEYS;
+	     key_index++ )
+	{
+		sub_key_list_area_offset[ key_index ] = 0;
+
+		if( evtx_test_data_registry_key_sub_key_counts[ key_index ] > 0 )
+		{
+			sub_key_list_area_offset[ key_index ] = cursor;
+
+			cursor += evtx_test_data_registry_cell_size(
+			           4 + ( 8 * (size_t) evtx_test_data_registry_key_sub_key_counts[ key_index ] ) );
+		}
+	}
+	for( key_index = 0;
+	     key_index < (size_t) EVTX_TEST_DATA_REGISTRY_NUMBER_OF_KEYS;
+	     key_index++ )
+	{
+		values_list_area_offset[ key_index ] = 0;
+
+		if( evtx_test_data_registry_key_value_counts[ key_index ] > 0 )
+		{
+			values_list_area_offset[ key_index ] = cursor;
+
+			cursor += evtx_test_data_registry_cell_size(
+			           4 * (size_t) evtx_test_data_registry_key_value_counts[ key_index ] );
+		}
+	}
+	for( value_index = 0;
+	     value_index < (size_t) EVTX_TEST_DATA_REGISTRY_NUMBER_OF_VALUES;
+	     value_index++ )
+	{
+		value_key_area_offset[ value_index ] = cursor;
+
+		name_length = narrow_string_length(
+		               evtx_test_data_registry_value_names[ value_index ] );
+
+		cursor += evtx_test_data_registry_cell_size(
+		           20 + name_length );
+
+		value_data_area_offset[ value_index ] = 0;
+
+		if( evtx_test_data_registry_value_strings[ value_index ] != NULL )
+		{
+			value_data_area_offset[ value_index ] = cursor;
+
+			string_length = narrow_string_length(
+			                 evtx_test_data_registry_value_strings[ value_index ] );
+
+			cursor += evtx_test_data_registry_cell_size(
+			           2 * string_length );
+		}
+	}
+	bin_area_size = cursor;
+
+	file_data_size = 4096 + bin_area_size;
+
+	file_data = memory_allocate(
+	             file_data_size );
+
+	if( file_data == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_MEMORY,
+		 LIBCERROR_MEMORY_ERROR_INSUFFICIENT,
+		 "%s: unable to create registry file data.",
+		 function );
+
+		return( NULL );
+	}
+	if( memory_set(
+	     file_data,
+	     0,
+	     file_data_size ) == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_MEMORY,
+		 LIBCERROR_MEMORY_ERROR_SET_FAILED,
+		 "%s: unable to clear registry file data.",
+		 function );
+
+		memory_free(
+		 file_data );
+
+		return( NULL );
+	}
+	/* Base block
+	 */
+	memory_copy(
+	 file_data,
+	 "regf",
+	 4 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 4 ] ),
+	 (uint32_t) 1 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 8 ] ),
+	 (uint32_t) 1 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 0x14 ] ),
+	 (uint32_t) 1 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 0x18 ] ),
+	 (uint32_t) 3 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 0x20 ] ),
+	 (uint32_t) 1 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 0x24 ] ),
+	 (uint32_t) key_area_offset[ 0 ] );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 0x28 ] ),
+	 (uint32_t) bin_area_size );
+
+	for( checksum_offset = 0;
+	     checksum_offset < 508;
+	     checksum_offset += 4 )
+	{
+		byte_stream_copy_to_uint32_little_endian(
+		 &( file_data[ checksum_offset ] ),
+		 value_32bit );
+
+		calculated_xor32_checksum ^= value_32bit;
+	}
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 508 ] ),
+	 (uint32_t) calculated_xor32_checksum );
+
+	/* Hive bin header
+	 */
+	memory_copy(
+	 &( file_data[ 4096 ] ),
+	 "hbin",
+	 4 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 4100 ] ),
+	 (uint32_t) 0 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 4104 ] ),
+	 (uint32_t) bin_area_size );
+
+	/* Named key cells
+	 */
+	sub_key_list_position = 0;
+
+	for( key_index = 0;
+	     key_index < (size_t) EVTX_TEST_DATA_REGISTRY_NUMBER_OF_KEYS;
+	     key_index++ )
+	{
+		byte_stream_copy_from_uint32_little_endian(
+		 &( file_data[ 4096 + key_area_offset[ key_index ] ] ),
+		 (uint32_t) ( 0 - (int32_t) evtx_test_data_registry_cell_size(
+		                             76 + narrow_string_length(
+		                                   evtx_test_data_registry_key_names[ key_index ] ) ) ) );
+
+		named_key_data = &( file_data[ 4096 + key_area_offset[ key_index ] + 4 ] );
+
+		memory_copy(
+		 named_key_data,
+		 "nk",
+		 2 );
+
+		byte_stream_copy_from_uint16_little_endian(
+		 &( named_key_data[ 2 ] ),
+		 (uint16_t) 0x0020 );
+
+		if( evtx_test_data_registry_key_parent[ key_index ] != -1 )
+		{
+			parent_key_index = (size_t) evtx_test_data_registry_key_parent[ key_index ];
+
+			byte_stream_copy_from_uint32_little_endian(
+			 &( named_key_data[ 0x10 ] ),
+			 (uint32_t) key_area_offset[ parent_key_index ] );
+		}
+		else
+		{
+			byte_stream_copy_from_uint32_little_endian(
+			 &( named_key_data[ 0x10 ] ),
+			 (uint32_t) 0 );
+		}
+		number_of_sub_keys = (size_t) evtx_test_data_registry_key_sub_key_counts[ key_index ];
+
+		byte_stream_copy_from_uint32_little_endian(
+		 &( named_key_data[ 0x14 ] ),
+		 (uint32_t) number_of_sub_keys );
+
+		byte_stream_copy_from_uint32_little_endian(
+		 &( named_key_data[ 0x1C ] ),
+		 ( number_of_sub_keys > 0 )
+		 ? (uint32_t) sub_key_list_area_offset[ key_index ]
+		 : (uint32_t) 0xffffffff );
+
+		number_of_values = (size_t) evtx_test_data_registry_key_value_counts[ key_index ];
+
+		byte_stream_copy_from_uint32_little_endian(
+		 &( named_key_data[ 0x24 ] ),
+		 (uint32_t) number_of_values );
+
+		byte_stream_copy_from_uint32_little_endian(
+		 &( named_key_data[ 0x28 ] ),
+		 ( number_of_values > 0 )
+		 ? (uint32_t) values_list_area_offset[ key_index ]
+		 : (uint32_t) 0xffffffff );
+
+		byte_stream_copy_from_uint32_little_endian(
+		 &( named_key_data[ 0x2C ] ),
+		 (uint32_t) 0xffffffff );
+
+		byte_stream_copy_from_uint32_little_endian(
+		 &( named_key_data[ 0x30 ] ),
+		 (uint32_t) 0xffffffff );
+
+		name_length = narrow_string_length(
+		               evtx_test_data_registry_key_names[ key_index ] );
+
+		byte_stream_copy_from_uint16_little_endian(
+		 &( named_key_data[ 0x48 ] ),
+		 (uint16_t) name_length );
+
+		memory_copy(
+		 &( named_key_data[ 0x4C ] ),
+		 evtx_test_data_registry_key_names[ key_index ],
+		 name_length );
+
+		sub_key_list_position += number_of_sub_keys;
+	}
+	/* Sub key list cells
+	 */
+	sub_key_list_position = 0;
+
+	for( key_index = 0;
+	     key_index < (size_t) EVTX_TEST_DATA_REGISTRY_NUMBER_OF_KEYS;
+	     key_index++ )
+	{
+		sub_key_count = (size_t) evtx_test_data_registry_key_sub_key_counts[ key_index ];
+
+		if( sub_key_count > 0 )
+		{
+			byte_stream_copy_from_uint32_little_endian(
+			 &( file_data[ 4096 + sub_key_list_area_offset[ key_index ] ] ),
+			 (uint32_t) ( 0 - (int32_t) evtx_test_data_registry_cell_size(
+			                             4 + ( 8 * sub_key_count ) ) ) );
+
+			sub_key_list_data = &( file_data[ 4096 + sub_key_list_area_offset[ key_index ] + 4 ] );
+
+			memory_copy(
+			 sub_key_list_data,
+			 "lf",
+			 2 );
+
+			byte_stream_copy_from_uint16_little_endian(
+			 &( sub_key_list_data[ 2 ] ),
+			 (uint16_t) sub_key_count );
+
+			for( sub_key_index = 0;
+			     sub_key_index < sub_key_count;
+			     sub_key_index++ )
+			{
+				byte_stream_copy_from_uint32_little_endian(
+				 &( sub_key_list_data[ 4 + ( sub_key_index * 8 ) ] ),
+				 (uint32_t) key_area_offset[ (size_t) evtx_test_data_registry_key_sub_keys[ sub_key_list_position + sub_key_index ] ] );
+			}
+			sub_key_list_position += sub_key_count;
+		}
+	}
+	/* Values list cells
+	 */
+	value_position = 0;
+
+	for( key_index = 0;
+	     key_index < (size_t) EVTX_TEST_DATA_REGISTRY_NUMBER_OF_KEYS;
+	     key_index++ )
+	{
+		value_count = (size_t) evtx_test_data_registry_key_value_counts[ key_index ];
+
+		if( value_count > 0 )
+		{
+			byte_stream_copy_from_uint32_little_endian(
+			 &( file_data[ 4096 + values_list_area_offset[ key_index ] ] ),
+			 (uint32_t) ( 0 - (int32_t) evtx_test_data_registry_cell_size(
+			                             4 * value_count ) ) );
+
+			values_list_data = &( file_data[ 4096 + values_list_area_offset[ key_index ] + 4 ] );
+
+			for( value_index = 0;
+			     value_index < value_count;
+			     value_index++ )
+			{
+				byte_stream_copy_from_uint32_little_endian(
+				 &( values_list_data[ value_index * 4 ] ),
+				 (uint32_t) value_key_area_offset[ (size_t) evtx_test_data_registry_key_values[ value_position + value_index ] ] );
+			}
+			value_position += value_count;
+		}
+	}
+	/* Value key cells and value data cells
+	 */
+	for( value_index = 0;
+	     value_index < (size_t) EVTX_TEST_DATA_REGISTRY_NUMBER_OF_VALUES;
+	     value_index++ )
+	{
+		name_length = narrow_string_length(
+		               evtx_test_data_registry_value_names[ value_index ] );
+
+		string_length = 0;
+
+		if( evtx_test_data_registry_value_strings[ value_index ] != NULL )
+		{
+			string_length = narrow_string_length(
+			                 evtx_test_data_registry_value_strings[ value_index ] );
+		}
+		inline_size = evtx_test_data_registry_value_inline_sizes[ value_index ];
+
+		byte_stream_copy_from_uint32_little_endian(
+		 &( file_data[ 4096 + value_key_area_offset[ value_index ] ] ),
+		 (uint32_t) ( 0 - (int32_t) evtx_test_data_registry_cell_size(
+		                             20 + name_length ) ) );
+
+		value_key_data = &( file_data[ 4096 + value_key_area_offset[ value_index ] + 4 ] );
+
+		memory_copy(
+		 value_key_data,
+		 "vk",
+		 2 );
+
+		byte_stream_copy_from_uint16_little_endian(
+		 &( value_key_data[ 2 ] ),
+		 (uint16_t) name_length );
+
+		if( inline_size > 0 )
+		{
+			byte_stream_copy_from_uint32_little_endian(
+			 &( value_key_data[ 4 ] ),
+			 (uint32_t) ( 0x80000000UL | (uint32_t) inline_size ) );
+
+			byte_stream_copy_from_uint32_little_endian(
+			 &( value_key_data[ 8 ] ),
+			 evtx_test_data_registry_value_inline_data[ value_index ] );
+		}
+		else
+		{
+			byte_stream_copy_from_uint32_little_endian(
+			 &( value_key_data[ 4 ] ),
+			 (uint32_t) ( 2 * string_length ) );
+
+			byte_stream_copy_from_uint32_little_endian(
+			 &( value_key_data[ 8 ] ),
+			 (uint32_t) value_data_area_offset[ value_index ] );
+
+			byte_stream_copy_from_uint32_little_endian(
+			 &( file_data[ 4096 + value_data_area_offset[ value_index ] ] ),
+			 (uint32_t) ( 0 - (int32_t) evtx_test_data_registry_cell_size(
+			                             2 * string_length ) ) );
+
+			value_data = &( file_data[ 4096 + value_data_area_offset[ value_index ] + 4 ] );
+
+			for( string_index = 0;
+			     string_index < string_length;
+			     string_index++ )
+			{
+				byte_stream_copy_from_uint16_little_endian(
+				 &( value_data[ string_index * 2 ] ),
+				 (uint16_t) (uint8_t) evtx_test_data_registry_value_strings[ value_index ][ string_index ] );
+			}
+		}
+		byte_stream_copy_from_uint32_little_endian(
+		 &( value_key_data[ 12 ] ),
+		 evtx_test_data_registry_value_types[ value_index ] );
+
+		byte_stream_copy_from_uint16_little_endian(
+		 &( value_key_data[ 16 ] ),
+		 (uint16_t) 0x0001 );
+
+		memory_copy(
+		 &( value_key_data[ 20 ] ),
+		 evtx_test_data_registry_value_names[ value_index ],
+		 name_length );
+	}
+	*file_size = file_data_size;
+
+	return( file_data );
+}
+/*
+ * Generates a synthetic registry file (hive) image with a root key that has
+ * a single sub key and a root key name that matches the pattern used by
+ * Windows 2000, XP and 2003
+ *
+ * Returns a pointer to the generated image or NULL on error
+ */
+uint8_t *evtx_test_data_generate_registry_file_variant(
+          size_t *file_size,
+          libcerror_error_t **error )
+{
+	static char *function = "evtx_test_data_generate_registry_file_variant";
+	uint8_t *file_data    = NULL;
+	size_t file_data_size = 0;
+	size_t bin_area_size  = 0;
+	size_t cursor         = 0;
+	size_t root_key_offset = 0;
+	size_t sub_key_list_offset = 0;
+	size_t sub_key_offset = 0;
+	size_t calculated_xor32_checksum = 0;
+	size_t checksum_offset       = 0;
+	size_t name_length           = 0;
+	size_t sub_key_name_length   = 0;
+	uint8_t *named_key_data      = NULL;
+	uint8_t *sub_key_list_data   = NULL;
+	uint8_t *sub_key_data        = NULL;
+	uint32_t value_32bit         = 0;
+
+	if( file_size == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid file size.",
+		 function );
+
+		return( NULL );
+	}
+	/* Compute the cell offsets
+	 */
+	cursor = 32;
+
+	root_key_offset    = cursor;
+	name_length        = 12;
+
+	cursor += evtx_test_data_registry_cell_size(
+	           76 + name_length );
+
+	sub_key_list_offset = cursor;
+
+	cursor += evtx_test_data_registry_cell_size(
+	           4 + 8 );
+
+	sub_key_offset = cursor;
+	sub_key_name_length = 7;
+
+	cursor += evtx_test_data_registry_cell_size(
+	           76 + sub_key_name_length );
+
+	bin_area_size = cursor;
+
+	file_data_size = 4096 + bin_area_size;
+
+	file_data = memory_allocate(
+	             file_data_size );
+
+	if( file_data == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_MEMORY,
+		 LIBCERROR_MEMORY_ERROR_INSUFFICIENT,
+		 "%s: unable to create registry file data.",
+		 function );
+
+		return( NULL );
+	}
+	if( memory_set(
+	     file_data,
+	     0,
+	     file_data_size ) == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_MEMORY,
+		 LIBCERROR_MEMORY_ERROR_SET_FAILED,
+		 "%s: unable to clear registry file data.",
+		 function );
+
+		memory_free(
+		 file_data );
+
+		return( NULL );
+	}
+	/* Base block
+	 */
+	memory_copy(
+	 file_data,
+	 "regf",
+	 4 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 4 ] ),
+	 (uint32_t) 1 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 8 ] ),
+	 (uint32_t) 1 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 0x14 ] ),
+	 (uint32_t) 1 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 0x18 ] ),
+	 (uint32_t) 3 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 0x20 ] ),
+	 (uint32_t) 1 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 0x24 ] ),
+	 (uint32_t) root_key_offset );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 0x28 ] ),
+	 (uint32_t) bin_area_size );
+
+	for( checksum_offset = 0;
+	     checksum_offset < 508;
+	     checksum_offset += 4 )
+	{
+		byte_stream_copy_to_uint32_little_endian(
+		 &( file_data[ checksum_offset ] ),
+		 value_32bit );
+
+		calculated_xor32_checksum ^= value_32bit;
+	}
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 508 ] ),
+	 (uint32_t) calculated_xor32_checksum );
+
+	/* Hive bin header
+	 */
+	memory_copy(
+	 &( file_data[ 4096 ] ),
+	 "hbin",
+	 4 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 4100 ] ),
+	 (uint32_t) 0 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 4104 ] ),
+	 (uint32_t) bin_area_size );
+
+	/* Root named key cell
+	 */
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 4096 + root_key_offset ] ),
+	 (uint32_t) ( 0 - (int32_t) evtx_test_data_registry_cell_size(
+	                             76 + name_length ) ) );
+
+	named_key_data = &( file_data[ 4096 + root_key_offset + 4 ] );
+
+	memory_copy(
+	 named_key_data,
+	 "nk",
+	 2 );
+
+	byte_stream_copy_from_uint16_little_endian(
+	 &( named_key_data[ 2 ] ),
+	 (uint16_t) 0x0020 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( named_key_data[ 0x10 ] ),
+	 (uint32_t) 0 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( named_key_data[ 0x14 ] ),
+	 (uint32_t) 1 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( named_key_data[ 0x1C ] ),
+	 (uint32_t) sub_key_list_offset );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( named_key_data[ 0x24 ] ),
+	 (uint32_t) 0 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( named_key_data[ 0x28 ] ),
+	 (uint32_t) 0xffffffff );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( named_key_data[ 0x2C ] ),
+	 (uint32_t) 0xffffffff );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( named_key_data[ 0x30 ] ),
+	 (uint32_t) 0xffffffff );
+
+	byte_stream_copy_from_uint16_little_endian(
+	 &( named_key_data[ 0x48 ] ),
+	 (uint16_t) name_length );
+
+	memory_copy(
+	 &( named_key_data[ 0x4C ] ),
+	 "$$$PROTO.HIV",
+	 name_length );
+
+	/* Sub key list cell
+	 */
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 4096 + sub_key_list_offset ] ),
+	 (uint32_t) ( 0 - (int32_t) evtx_test_data_registry_cell_size(
+	                             4 + 8 ) ) );
+
+	sub_key_list_data = &( file_data[ 4096 + sub_key_list_offset + 4 ] );
+
+	memory_copy(
+	 sub_key_list_data,
+	 "lf",
+	 2 );
+
+	byte_stream_copy_from_uint16_little_endian(
+	 &( sub_key_list_data[ 2 ] ),
+	 (uint16_t) 1 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( sub_key_list_data[ 4 ] ),
+	 (uint32_t) sub_key_offset );
+
+	/* Sub key named key cell
+	 */
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 4096 + sub_key_offset ] ),
+	 (uint32_t) ( 0 - (int32_t) evtx_test_data_registry_cell_size(
+	                             76 + sub_key_name_length ) ) );
+
+	sub_key_data = &( file_data[ 4096 + sub_key_offset + 4 ] );
+
+	memory_copy(
+	 sub_key_data,
+	 "nk",
+	 2 );
+
+	byte_stream_copy_from_uint16_little_endian(
+	 &( sub_key_data[ 2 ] ),
+	 (uint16_t) 0x0020 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( sub_key_data[ 0x10 ] ),
+	 (uint32_t) root_key_offset );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( sub_key_data[ 0x14 ] ),
+	 (uint32_t) 0 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( sub_key_data[ 0x1C ] ),
+	 (uint32_t) 0xffffffff );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( sub_key_data[ 0x24 ] ),
+	 (uint32_t) 0 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( sub_key_data[ 0x28 ] ),
+	 (uint32_t) 0xffffffff );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( sub_key_data[ 0x2C ] ),
+	 (uint32_t) 0xffffffff );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( sub_key_data[ 0x30 ] ),
+	 (uint32_t) 0xffffffff );
+
+	byte_stream_copy_from_uint16_little_endian(
+	 &( sub_key_data[ 0x48 ] ),
+	 (uint16_t) sub_key_name_length );
+
+	memory_copy(
+	 &( sub_key_data[ 0x4C ] ),
+	 "TestKey",
+	 sub_key_name_length );
+
+	*file_size = file_data_size;
+
+	return( file_data );
+}
+/* The compiled manifest (CRIM) data of the WEVT_TEMPLATE resource
+ * Used by the synthetic PE file generated by evtx_test_data_generate_pe_file
+ * The data is a compiled Windows event message manifest used as a test vector
+ */
+static const uint8_t evtx_test_data_wevt_template_crim_data[ 538 ] = {
+	0x43, 0x52, 0x49, 0x4d, 0x18, 0x02, 0x00, 0x00, 0x03, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00,
+	0xbc, 0x3b, 0x88, 0x67, 0x92, 0xd5, 0x02, 0x4d, 0x8e, 0x29, 0x66, 0x90, 0x7f, 0xcb, 0x07, 0xd6,
+	0x24, 0x00, 0x00, 0x00, 0x57, 0x45, 0x56, 0x54, 0xf4, 0x01, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff,
+	0x06, 0x00, 0x00, 0x00, 0x07, 0x00, 0x00, 0x00, 0x8c, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00,
+	0xa4, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xb0, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00,
+	0xbc, 0x01, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0xc8, 0x01, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00,
+	0xd8, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x54, 0x54, 0x42, 0x4c,
+	0x18, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x54, 0x45, 0x4d, 0x50, 0x0c, 0x01, 0x00, 0x00,
+	0x02, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x5c, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00,
+	0xd8, 0x35, 0x02, 0x92, 0x3f, 0x4d, 0x1d, 0x56, 0x53, 0xb7, 0xb5, 0x2e, 0xd9, 0xb4, 0x7a, 0x5a,
+	0x0f, 0x01, 0x01, 0x00, 0x01, 0xff, 0xff, 0x90, 0x00, 0x00, 0x00, 0x44, 0x82, 0x09, 0x00, 0x45,
+	0x00, 0x76, 0x00, 0x65, 0x00, 0x6e, 0x00, 0x74, 0x00, 0x44, 0x00, 0x61, 0x00, 0x74, 0x00, 0x61,
+	0x00, 0x00, 0x00, 0x02, 0x41, 0xff, 0xff, 0x33, 0x00, 0x00, 0x00, 0x8a, 0x6f, 0x04, 0x00, 0x44,
+	0x00, 0x61, 0x00, 0x74, 0x00, 0x61, 0x00, 0x00, 0x00, 0x1b, 0x00, 0x00, 0x00, 0x06, 0x4b, 0x95,
+	0x04, 0x00, 0x4e, 0x00, 0x61, 0x00, 0x6d, 0x00, 0x65, 0x00, 0x00, 0x00, 0x05, 0x01, 0x04, 0x00,
+	0x6e, 0x00, 0x61, 0x00, 0x6d, 0x00, 0x65, 0x00, 0x02, 0x0d, 0x00, 0x00, 0x01, 0x04, 0x41, 0xff,
+	0xff, 0x35, 0x00, 0x00, 0x00, 0x8a, 0x6f, 0x04, 0x00, 0x44, 0x00, 0x61, 0x00, 0x74, 0x00, 0x61,
+	0x00, 0x00, 0x00, 0x1d, 0x00, 0x00, 0x00, 0x06, 0x4b, 0x95, 0x04, 0x00, 0x4e, 0x00, 0x61, 0x00,
+	0x6d, 0x00, 0x65, 0x00, 0x00, 0x00, 0x05, 0x01, 0x05, 0x00, 0x76, 0x00, 0x61, 0x00, 0x6c, 0x00,
+	0x75, 0x00, 0x65, 0x00, 0x02, 0x0d, 0x01, 0x00, 0x07, 0x04, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00,
+	0x01, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x84, 0x01, 0x00, 0x00,
+	0x00, 0x00, 0x00, 0x00, 0x07, 0x07, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+	0x94, 0x01, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x6e, 0x00, 0x61, 0x00, 0x6d, 0x00, 0x65, 0x00,
+	0x00, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x76, 0x00, 0x61, 0x00, 0x6c, 0x00, 0x75, 0x00,
+	0x65, 0x00, 0x00, 0x00, 0x4f, 0x50, 0x43, 0x4f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+	0x4c, 0x45, 0x56, 0x4c, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x54, 0x41, 0x53, 0x4b,
+	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x4b, 0x45, 0x59, 0x57, 0x00, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x45, 0x56, 0x4e, 0x54, 0x40, 0x00, 0x00, 0x00,
+	0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0xb0, 0x98, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+};
+
+/* The UTF-16LE formatted name of the WEVT_TEMPLATE resource
+ */
+static const uint8_t evtx_test_data_wevt_template_resource_name[ 26 ] = {
+	0x57, 0x00, 0x45, 0x00, 0x56, 0x00, 0x54, 0x00,
+	0x5f, 0x00, 0x54, 0x00, 0x45, 0x00, 0x4d, 0x00,
+	0x50, 0x00, 0x4c, 0x00, 0x41, 0x00, 0x54, 0x00,
+	0x45, 0x00
+};
+
+/* The message string data of the message table resource
+ * Consists of the UTF-16LE formatted string "A test value"
+ * followed by a carriage return, a line feed and 4 NUL bytes
+ */
+static const uint8_t evtx_test_data_message_table_string_data[ 32 ] = {
+	0x41, 0x00, 0x20, 0x00, 0x74, 0x00, 0x65, 0x00,
+	0x73, 0x00, 0x74, 0x00, 0x20, 0x00, 0x76, 0x00,
+	0x61, 0x00, 0x6c, 0x00, 0x75, 0x00, 0x65, 0x00,
+	0x0d, 0x00, 0x0a, 0x00, 0x00, 0x00, 0x00, 0x00
+};
+
+/* The UTF-16LE formatted name of the MUI resource
+ */
+static const uint8_t evtx_test_data_mui_resource_name[ 6 ] = {
+	0x4d, 0x00, 0x55, 0x00, 0x49, 0x00
+};
+
+/* Generates a synthetic PE file with a resource section
+ * Returns the allocated file data or NULL on error
+ */
+uint8_t *evtx_test_data_generate_pe_file(
+          size_t *file_size,
+          libcerror_error_t **error )
+{
+	static char *function          = "evtx_test_data_generate_pe_file";
+	uint8_t *file_data             = NULL;
+	uint8_t *resource_section_data = NULL;
+	size_t file_data_size          = 0;
+
+	if( file_size == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid file size.",
+		 function );
+
+		return( NULL );
+	}
+	/* The file layout
+	 * 0x0000: DOS header
+	 * 0x0080: PE signature, COFF file header, optional header, section table
+	 * 0x0200: .rsrc section data
+	 */
+	file_data_size = 0x00000800;
+
+	file_data = memory_allocate(
+	             file_data_size );
+
+	if( file_data == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_MEMORY,
+		 LIBCERROR_MEMORY_ERROR_INSUFFICIENT,
+		 "%s: unable to create file data.",
+		 function );
+
+		return( NULL );
+	}
+	memory_set(
+	 file_data,
+	 0,
+	 file_data_size );
+
+	resource_section_data = &( file_data[ 0x00000200 ] );
+
+	/* DOS header
+	 */
+	file_data[ 0x00000000 ] = 'M';
+	file_data[ 0x00000001 ] = 'Z';
+
+	/* libexe only reads the extended header offset when the relocation table
+	 * offset value is 0x40 or greater
+	 */
+	byte_stream_copy_from_uint16_little_endian(
+	 &( file_data[ 0x00000018 ] ),
+	 (uint32_t) 0x0040 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 0x0000003C ] ),
+	 (uint32_t) 0x00000080 );
+
+	/* PE signature
+	 */
+	file_data[ 0x00000080 ] = 'P';
+	file_data[ 0x00000081 ] = 'E';
+
+	/* COFF file header
+	 */
+	byte_stream_copy_from_uint16_little_endian(
+	 &( file_data[ 0x00000084 ] ),
+	 (uint32_t) 0x014C );
+
+	byte_stream_copy_from_uint16_little_endian(
+	 &( file_data[ 0x00000086 ] ),
+	 (uint32_t) 0x0001 );
+
+	byte_stream_copy_from_uint16_little_endian(
+	 &( file_data[ 0x00000094 ] ),
+	 (uint32_t) 0x00E0 );
+
+	byte_stream_copy_from_uint16_little_endian(
+	 &( file_data[ 0x00000096 ] ),
+	 (uint32_t) 0x2102 );
+
+	/* Optional header
+	 */
+	byte_stream_copy_from_uint16_little_endian(
+	 &( file_data[ 0x00000098 ] ),
+	 (uint32_t) 0x010B );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 0x000000B4 ] ),
+	 (uint32_t) 0x10000000 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 0x000000B8 ] ),
+	 (uint32_t) 0x00001000 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 0x000000BC ] ),
+	 (uint32_t) 0x00000200 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 0x000000D0 ] ),
+	 (uint32_t) 0x00002000 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 0x000000D4 ] ),
+	 (uint32_t) 0x00000200 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 0x000000F4 ] ),
+	 (uint32_t) 0x00000010 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 0x00000108 ] ),
+	 (uint32_t) 0x00001000 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 0x0000010C ] ),
+	 (uint32_t) 0x00000600 );
+
+	/* .rsrc section header
+	 */
+	file_data[ 0x00000178 ] = '.';
+	file_data[ 0x00000179 ] = 'r';
+	file_data[ 0x0000017A ] = 's';
+	file_data[ 0x0000017B ] = 'r';
+	file_data[ 0x0000017C ] = 'c';
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 0x00000180 ] ),
+	 (uint32_t) 0x00000600 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 0x00000184 ] ),
+	 (uint32_t) 0x00001000 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 0x00000188 ] ),
+	 (uint32_t) 0x00000600 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 0x0000018C ] ),
+	 (uint32_t) 0x00000200 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( file_data[ 0x0000019C ] ),
+	 (uint32_t) 0x40000040 );
+
+	/* The resource section data
+	 *
+	 * The resource tree consists of a root node with a named WEVT_TEMPLATE
+	 * resource, a named MUI resource and a MESSAGE_TABLE (0x0b) type
+	 * resource. Each resource is organized as: type node -> identifier node
+	 * -> language node (1033) -> data
+	 */
+	byte_stream_copy_from_uint16_little_endian(
+	 &( resource_section_data[ 0x0000000C ] ),
+	 (uint32_t) 0x0002 );
+
+	byte_stream_copy_from_uint16_little_endian(
+	 &( resource_section_data[ 0x0000000E ] ),
+	 (uint32_t) 0x0001 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x00000010 ] ),
+	 (uint32_t) 0x80000100 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x00000014 ] ),
+	 (uint32_t) 0x80000040 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x00000018 ] ),
+	 (uint32_t) 0x0000000B );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x0000001C ] ),
+	 (uint32_t) 0x800000A0 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x00000020 ] ),
+	 (uint32_t) 0x80000120 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x00000024 ] ),
+	 (uint32_t) 0x80000128 );
+
+	/* The WEVT_TEMPLATE resource type node
+	 */
+	byte_stream_copy_from_uint16_little_endian(
+	 &( resource_section_data[ 0x0000004E ] ),
+	 (uint32_t) 0x0001 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x00000050 ] ),
+	 (uint32_t) 0x00000001 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x00000054 ] ),
+	 (uint32_t) 0x80000070 );
+
+	/* The WEVT_TEMPLATE resource identifier node
+	 */
+	byte_stream_copy_from_uint16_little_endian(
+	 &( resource_section_data[ 0x0000007E ] ),
+	 (uint32_t) 0x0001 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x00000080 ] ),
+	 (uint32_t) 0x00000409 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x00000084 ] ),
+	 (uint32_t) 0x00000090 );
+
+	/* The WEVT_TEMPLATE resource data descriptor
+	 */
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x00000090 ] ),
+	 (uint32_t) 0x00001220 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x00000094 ] ),
+	 (uint32_t) (sizeof( evtx_test_data_wevt_template_crim_data ) / sizeof( uint8_t )) );
+
+	/* The MESSAGE_TABLE resource type node
+	 */
+	byte_stream_copy_from_uint16_little_endian(
+	 &( resource_section_data[ 0x000000AE ] ),
+	 (uint32_t) 0x0001 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x000000B0 ] ),
+	 (uint32_t) 0x00000001 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x000000B4 ] ),
+	 (uint32_t) 0x800000C0 );
+
+	/* The MESSAGE_TABLE resource identifier node
+	 */
+	byte_stream_copy_from_uint16_little_endian(
+	 &( resource_section_data[ 0x000000CE ] ),
+	 (uint32_t) 0x0001 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x000000D0 ] ),
+	 (uint32_t) 0x00000409 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x000000D4 ] ),
+	 (uint32_t) 0x000000E0 );
+
+	/* The MESSAGE_TABLE resource data descriptor
+	 */
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x000000E0 ] ),
+	 (uint32_t) 0x00001440 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x000000E4 ] ),
+	 (uint32_t) 0x00000034 );
+
+	/* The MUI resource type node
+	 */
+	byte_stream_copy_from_uint16_little_endian(
+	 &( resource_section_data[ 0x00000136 ] ),
+	 (uint32_t) 0x0001 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x00000138 ] ),
+	 (uint32_t) 0x00000001 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x0000013C ] ),
+	 (uint32_t) 0x80000140 );
+
+	/* The MUI resource identifier node
+	 */
+	byte_stream_copy_from_uint16_little_endian(
+	 &( resource_section_data[ 0x0000014E ] ),
+	 (uint32_t) 0x0001 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x00000150 ] ),
+	 (uint32_t) 0x00000409 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x00000154 ] ),
+	 (uint32_t) 0x00000158 );
+
+	/* The MUI resource data descriptor
+	 */
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x00000158 ] ),
+	 (uint32_t) 0x00001180 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x0000015C ] ),
+	 (uint32_t) 0x000000A0 );
+
+	/* The name of the MUI resource
+	 * Consists of the number of characters and the UTF-16LE formatted name
+	 */
+	byte_stream_copy_from_uint16_little_endian(
+	 &( resource_section_data[ 0x00000120 ] ),
+	 (uint32_t) 3 );
+
+	memory_copy(
+	 &( resource_section_data[ 0x00000122 ] ),
+	 evtx_test_data_mui_resource_name,
+	 (sizeof( evtx_test_data_mui_resource_name ) / sizeof( uint8_t )) );
+
+	/* The MUI resource data
+	 * Consists of the MUI header, the value data offset and size pairs and
+	 * the value data
+	 */
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x00000180 ] ),
+	 (uint32_t) 0xfecdfecd );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x00000184 ] ),
+	 (uint32_t) 0x000000A0 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x00000188 ] ),
+	 (uint32_t) 0x00000001 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x00000190 ] ),
+	 (uint32_t) 0x00000001 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x000001D4 ] ),
+	 (uint32_t) 0x00000084 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x000001D8 ] ),
+	 (uint32_t) 0x00000004 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x000001DC ] ),
+	 (uint32_t) 0x00000088 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x000001E0 ] ),
+	 (uint32_t) 0x00000003 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x000001E4 ] ),
+	 (uint32_t) 0x0000008B );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x000001E8 ] ),
+	 (uint32_t) 0x00000004 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x000001EC ] ),
+	 (uint32_t) 0x0000008F );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x000001F0 ] ),
+	 (uint32_t) 0x00000004 );
+
+	memory_copy(
+	 &( resource_section_data[ 0x00000204 ] ),
+	 "main",
+	 4 );
+
+	memory_copy(
+	 &( resource_section_data[ 0x00000208 ] ),
+	 "mui",
+	 3 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x0000020B ] ),
+	 (uint32_t) 0x006e0065 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x0000020F ] ),
+	 (uint32_t) 0x006e0065 );
+
+	/* The name of the WEVT_TEMPLATE resource
+	 * Consists of the number of characters and the UTF-16LE formatted name
+	 */
+	byte_stream_copy_from_uint16_little_endian(
+	 &( resource_section_data[ 0x00000100 ] ),
+	 (uint32_t) 13 );
+
+	memory_copy(
+	 &( resource_section_data[ 0x00000102 ] ),
+	 evtx_test_data_wevt_template_resource_name,
+	 (sizeof( evtx_test_data_wevt_template_resource_name ) / sizeof( uint8_t )) );
+
+	/* The WEVT_TEMPLATE resource data
+	 */
+	memory_copy(
+	 &( resource_section_data[ 0x00000220 ] ),
+	 evtx_test_data_wevt_template_crim_data,
+	 (sizeof( evtx_test_data_wevt_template_crim_data ) / sizeof( uint8_t )) );
+
+	/* The MESSAGE_TABLE resource data
+	 * Consists of the number of message entry descriptors, a descriptor
+	 * for the message identifier 1 and the message string data
+	 */
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x00000440 ] ),
+	 (uint32_t) 0x00000001 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x00000444 ] ),
+	 (uint32_t) 0x00000001 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x00000448 ] ),
+	 (uint32_t) 0x00000001 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( resource_section_data[ 0x0000044C ] ),
+	 (uint32_t) 0x00000010 );
+
+	byte_stream_copy_from_uint16_little_endian(
+	 &( resource_section_data[ 0x00000450 ] ),
+	 (uint32_t) 0x0024 );
+
+	byte_stream_copy_from_uint16_little_endian(
+	 &( resource_section_data[ 0x00000452 ] ),
+	 (uint32_t) 0x0001 );
+
+	memory_copy(
+	 &( resource_section_data[ 0x00000454 ] ),
+	 evtx_test_data_message_table_string_data,
+	 (sizeof( evtx_test_data_message_table_string_data ) / sizeof( uint8_t )) );
+
+	*file_size = file_data_size;
+
+	return( file_data );
+}

@@ -1128,7 +1128,7 @@ int message_handle_open_software_registry_file(
 	}
 	/* Check if %SystemRoot% contains a sane value
 	 */
-	/* TODO what if system root constists of multiple paths
+	/* TODO what if system root consists of multiple paths
 	 */
 	if( message_handle->system_root_path != NULL )
 	{

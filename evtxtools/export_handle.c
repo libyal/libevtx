@@ -1649,7 +1649,7 @@ int export_handle_export_record_event_message(
 					 error,
 					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 					 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-					 "%s: unable to retrieve tempate definition.",
+					 "%s: unable to retrieve template definition.",
 					 function );
 
 					goto on_error;
@@ -1773,7 +1773,7 @@ int export_handle_export_record_event_message(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve paramater message filename by event source.",
+			 "%s: unable to retrieve parameter message filename by event source.",
 			 function );
 
 			goto on_error;
@@ -3293,7 +3293,7 @@ int export_handle_print_message_string(
 		if( ( string[ safe_string_index ] == (system_character_t) '%' )
 		 && ( ( string_length - safe_string_index ) >= 2 ) )
 		{
-			/* Ignore %r = cariage return
+			/* Ignore %r = carriage return
 			 */
 			if( string[ safe_string_index + 1 ] == (system_character_t) 'r' )
 			{
@@ -3841,7 +3841,7 @@ int export_handle_export_records(
 			 function,
 			 record_index );
 
-			/* Be error tollerant for corrupt records in dirty files
+			/* Be error tolerant for corrupt records in dirty files
 			 */
 #if defined( HAVE_DEBUG_OUTPUT )
 			if( ( error != NULL )

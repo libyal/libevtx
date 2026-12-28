@@ -117,7 +117,7 @@ int main( int argc, char * const argv[] )
 		{ 'L', "lcid", "preferred language of the message strings (default is 0, which is the first language in the resource file)" },
 		{ 'm', "mode", "export mode, option: all, items (default), recovered. 'all' exports the (allocated) items and recovered items, 'items' exports the (allocated) items and 'recovered' exports the recovered items" },
 		{ 'p', "resource_files_path", "search PATH for the resource files (default is the current working directory)" },
-		{ 'r', "registy_files_path", "name of the directory containing the SOFTWARE and SYSTEM (Windows) Registry file" },
+		{ 'r', "registry_files_path", "name of the directory containing the SOFTWARE and SYSTEM (Windows) Registry file" },
 		{ 's', "system_file", "filename of the SYSTEM (Windows) Registry file. This option overrides the path provided by -r" },
 		{ 'S', "software_file", "filename of the SOFTWARE (Windows) Registry file. This option overrides the path provided by -r" },
 		{ 't', "event_log_type", "event log type, options: application, security, system. if not specified the event log type is determined based on the filename." },

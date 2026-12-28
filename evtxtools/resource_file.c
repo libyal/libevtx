@@ -341,7 +341,7 @@ int resource_file_open(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-		 "%s: unable to retrieve resource section virtual adress.",
+		 "%s: unable to retrieve resource section virtual address.",
 		 function );
 
 		goto on_error;
@@ -369,7 +369,7 @@ int resource_file_open(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-		 "%s: unable to set resource stream virtual adress.",
+		 "%s: unable to set resource stream virtual address.",
 		 function );
 
 		goto on_error;

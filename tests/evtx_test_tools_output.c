@@ -72,6 +72,120 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the evtxtools_output_copyright_fprint function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_tools_output_copyright_fprint(
+     void )
+{
+	FILE *stream = NULL;
+
+	/* Test the NULL stream case
+	 */
+	evtxtools_output_copyright_fprint( NULL );
+
+	/* Test with a temporary file stream
+	 */
+	stream = tmpfile();
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "stream",
+	 stream );
+
+	evtxtools_output_copyright_fprint( stream );
+
+	fclose(
+	 stream );
+
+	stream = NULL;
+
+	return( 1 );
+
+on_error:
+	if( stream != NULL )
+	{
+		fclose(
+		 stream );
+	}
+	return( 0 );
+}
+
+/* Tests the evtxtools_output_version_fprint function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_tools_output_version_fprint(
+     void )
+{
+	FILE *stream = NULL;
+
+	/* Test the NULL stream case
+	 */
+	evtxtools_output_version_fprint( NULL, NULL );
+
+	/* Test with a temporary file stream
+	 */
+	stream = tmpfile();
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "stream",
+	 stream );
+
+	evtxtools_output_version_fprint( stream, "test" );
+
+	fclose(
+	 stream );
+
+	stream = NULL;
+
+	return( 1 );
+
+on_error:
+	if( stream != NULL )
+	{
+		fclose(
+		 stream );
+	}
+	return( 0 );
+}
+
+/* Tests the evtxtools_output_version_detailed_fprint function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_tools_output_version_detailed_fprint(
+     void )
+{
+	FILE *stream = NULL;
+
+	/* Test the NULL stream case
+	 */
+	evtxtools_output_version_detailed_fprint( NULL, NULL );
+
+	/* Test with a temporary file stream
+	 */
+	stream = tmpfile();
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "stream",
+	 stream );
+
+	evtxtools_output_version_detailed_fprint( stream, "test" );
+
+	fclose(
+	 stream );
+
+	stream = NULL;
+
+	return( 1 );
+
+on_error:
+	if( stream != NULL )
+	{
+		fclose(
+		 stream );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -89,7 +203,19 @@ int main(
 
 	EVTX_TEST_RUN(
 	 "evtxtools_output_initialize",
-	 evtx_test_tools_output_initialize )
+	 evtx_test_tools_output_initialize );
+
+	EVTX_TEST_RUN(
+	 "output_copyright_fprint",
+	 evtx_test_tools_output_copyright_fprint );
+
+	EVTX_TEST_RUN(
+	 "output_version_fprint",
+	 evtx_test_tools_output_version_fprint );
+
+	EVTX_TEST_RUN(
+	 "output_version_detailed_fprint",
+	 evtx_test_tools_output_version_detailed_fprint );
 
 	/* TODO add tests for evtxtools_output_copyright_fprint
 	 */

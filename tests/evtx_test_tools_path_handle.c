@@ -268,6 +268,49 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the path_handle_get_directory_entry_name_by_name_no_case function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_tools_path_handle_get_directory_entry_name_by_name_no_case(
+     void )
+{
+	libcerror_error_t *error = NULL;
+	int result               = 0;
+
+	/* Test error cases
+	 */
+	result = path_handle_get_directory_entry_name_by_name_no_case(
+	          NULL,
+	          NULL,
+	          0,
+	          NULL,
+	          0,
+	          0,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -290,6 +333,10 @@ int main(
 	EVTX_TEST_RUN(
 	 "path_handle_free",
 	 evtx_test_tools_path_handle_free );
+
+	EVTX_TEST_RUN(
+	 "path_handle_get_directory_entry_name_by_name_no_case",
+	 evtx_test_tools_path_handle_get_directory_entry_name_by_name_no_case );
 
 	return( EXIT_SUCCESS );
 

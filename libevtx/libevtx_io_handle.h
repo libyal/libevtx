@@ -83,7 +83,7 @@ struct libevtx_io_handle
 	 */
 	int ascii_codepage;
 
-	/* Value to indicate if abort was signalled
+	/* Value to indicate if abort was signaled
 	 */
 	int abort;
 };

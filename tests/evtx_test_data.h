@@ -75,6 +75,18 @@ int evtx_test_data_build_chunk(
      size_t *recovered_record_offset,
      libcerror_error_t **error );
 
+uint8_t *evtx_test_data_generate_registry_file(
+          size_t *file_size,
+          libcerror_error_t **error );
+
+uint8_t *evtx_test_data_generate_registry_file_variant(
+          size_t *file_size,
+          libcerror_error_t **error );
+
+uint8_t *evtx_test_data_generate_pe_file(
+          size_t *file_size,
+          libcerror_error_t **error );
+
 #if defined( __cplusplus )
 }
 #endif

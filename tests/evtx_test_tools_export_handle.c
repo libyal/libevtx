@@ -31,12 +31,14 @@
 
 #include "evtx_test_data.h"
 #include "evtx_test_libcerror.h"
+#include "evtx_test_libevtx.h"
 #include "evtx_test_macros.h"
 #include "evtx_test_memory.h"
 #include "evtx_test_unused.h"
 
 #include "../evtxtools/evtxinput.h"
 #include "../evtxtools/export_handle.h"
+#include "../evtxtools/message_handle.h"
 
 /* Tests the export_handle_initialize function
  * Returns 1 if successful or 0 if not
@@ -3480,6 +3482,678 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the export_handle_export_record_event_message function with the registry open
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_tools_export_handle_export_record_event_message_with_registry(
+     void )
+{
+	libcerror_error_t *error         = NULL;
+	export_handle_t *export_handle   = NULL;
+	libevtx_file_t *evtx_file        = NULL;
+	libevtx_record_t *record         = NULL;
+	uint8_t *synthetic_data           = NULL;
+	uint8_t *registry_file_data       = NULL;
+	FILE *file_stream                = NULL;
+	FILE *notify_stream              = NULL;
+	FILE *registry_file_stream        = NULL;
+	size_t synthetic_data_size        = 4096 + 65536;
+	size_t fwrite_count               = 0;
+	size_t registry_file_data_size    = 0;
+	size_t registry_fwrite_count      = 0;
+	int fclose_result                = 0;
+	int registry_fclose_result        = 0;
+	int result                       = 0;
+
+	/* Build a synthetic EVTX file
+	 */
+	synthetic_data = memory_allocate(
+	                  synthetic_data_size );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "synthetic_data",
+	 synthetic_data );
+
+	result = evtx_test_data_build_file_header(
+	          synthetic_data,
+	          0,
+	          0,
+	          1,
+	          0,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = evtx_test_data_build_chunk(
+	          &( synthetic_data[ 4096 ] ),
+	          1,
+	          NULL,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	file_stream = fopen(
+	               "evtx_test_tools_export_handle_registry.evtx",
+	               "wb" );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "file_stream",
+	 file_stream );
+
+	fwrite_count = fwrite(
+	                synthetic_data,
+	                1,
+	                synthetic_data_size,
+	                file_stream );
+
+	EVTX_TEST_ASSERT_EQUAL_SIZE(
+	 "fwrite_count",
+	 fwrite_count,
+	 synthetic_data_size );
+
+	fclose_result = fclose(
+	                 file_stream );
+
+	file_stream = NULL;
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "fclose_result",
+	 fclose_result,
+	 0 );
+
+	memory_free(
+	 synthetic_data );
+
+	synthetic_data = NULL;
+
+	notify_stream = tmpfile();
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "notify_stream",
+	 notify_stream );
+
+	result = export_handle_initialize(
+	          &export_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "export_handle",
+	 export_handle );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	export_handle->notify_stream = notify_stream;
+
+	/* Write the synthetic registry file
+	 */
+	registry_file_data = evtx_test_data_generate_registry_file(
+	                      &registry_file_data_size,
+	                      &error );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "registry_file_data",
+	 registry_file_data );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	registry_file_stream = fopen(
+	                        "evtx_test_tools_export_handle_registry.hive",
+	                        "wb" );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "registry_file_stream",
+	 registry_file_stream );
+
+	registry_fwrite_count = fwrite(
+	                         registry_file_data,
+	                         1,
+	                         registry_file_data_size,
+	                         registry_file_stream );
+
+	EVTX_TEST_ASSERT_EQUAL_SIZE(
+	 "registry_fwrite_count",
+	 registry_fwrite_count,
+	 registry_file_data_size );
+
+	registry_fclose_result = fclose(
+	                          registry_file_stream );
+
+	registry_file_stream = NULL;
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "registry_fclose_result",
+	 registry_fclose_result,
+	 0 );
+
+	memory_free(
+	 registry_file_data );
+
+	registry_file_data = NULL;
+
+	result = message_handle_set_software_registry_filename(
+	          export_handle->message_handle,
+	          _SYSTEM_STRING( "evtx_test_tools_export_handle_registry.hive" ),
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = message_handle_set_system_registry_filename(
+	          export_handle->message_handle,
+	          _SYSTEM_STRING( "evtx_test_tools_export_handle_registry.hive" ),
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = message_handle_open_input(
+	          export_handle->message_handle,
+	          "System",
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Open the synthetic EVTX file and retrieve a record
+	 */
+	result = libevtx_file_initialize(
+	          &evtx_file,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "evtx_file",
+	 evtx_file );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_file_open(
+	          evtx_file,
+	          "evtx_test_tools_export_handle_registry.evtx",
+	          LIBEVTX_OPEN_READ,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "evtx_file",
+	 evtx_file );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_file_get_record_by_index(
+	          evtx_file,
+	          0,
+	          &record,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "record",
+	 record );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test exporting the event message with the registry open; the message
+	 * file names refer to resource files that are not available, so the
+	 * export fails
+	 */
+	result = export_handle_export_record_event_message(
+	          export_handle,
+	          record,
+	          _SYSTEM_STRING( "{11111111-1111-1111-1111-111111111111}" ),
+	          system_string_length(
+	           _SYSTEM_STRING( "{11111111-1111-1111-1111-111111111111}" ) ),
+	          _SYSTEM_STRING( "TestEventSource1" ),
+	          system_string_length(
+	           _SYSTEM_STRING( "TestEventSource1" ) ),
+	          0x400003e8UL,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_free(
+	          &record,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_file_close(
+	          evtx_file,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libevtx_file_free(
+	          &evtx_file,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = message_handle_close_input(
+	          export_handle->message_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = export_handle_free(
+	          &export_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	fclose(
+	 notify_stream );
+
+	remove(
+	 "evtx_test_tools_export_handle_registry.evtx" );
+
+	remove(
+	 "evtx_test_tools_export_handle_registry.hive" );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_stream != NULL )
+	{
+		fclose(
+		 file_stream );
+	}
+	if( synthetic_data != NULL )
+	{
+		memory_free(
+		 synthetic_data );
+	}
+	if( notify_stream != NULL )
+	{
+		fclose(
+		 notify_stream );
+	}
+	if( record != NULL )
+	{
+		libevtx_record_free(
+		 &record,
+		 NULL );
+	}
+	if( evtx_file != NULL )
+	{
+		libevtx_file_close(
+		 evtx_file,
+		 NULL );
+
+		libevtx_file_free(
+		 &evtx_file,
+		 NULL );
+	}
+	if( export_handle != NULL )
+	{
+		export_handle_free(
+		 &export_handle,
+		 NULL );
+	}
+	remove(
+	 "evtx_test_tools_export_handle_registry.evtx" );
+
+	remove(
+	 "evtx_test_tools_export_handle_registry.hive" );
+
+	return( 0 );
+}
+
+/* Tests the export_handle_guid_string_copy_to_byte_stream function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_tools_export_handle_guid_string_copy_to_byte_stream(
+     void )
+{
+	libcerror_error_t *error = NULL;
+	int result               = 0;
+
+	/* Test error cases
+	 */
+	result = export_handle_guid_string_copy_to_byte_stream(
+	          NULL,
+	          NULL,
+	          0,
+	          NULL,
+	          0,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the export_handle_resource_file_get_template_definition function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_tools_export_handle_resource_file_get_template_definition(
+     void )
+{
+	libcerror_error_t *error = NULL;
+	int result               = 0;
+
+	/* Test error cases
+	 */
+	result = export_handle_resource_file_get_template_definition(
+	          NULL,
+	          NULL,
+	          NULL,
+	          0,
+	          0x00000000UL,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the export_handle_export_record_text function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_tools_export_handle_export_record_text(
+     void )
+{
+	libcerror_error_t *error = NULL;
+	int result               = 0;
+
+	/* Test error cases
+	 */
+	result = export_handle_export_record_text(
+	          NULL,
+	          NULL,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the export_handle_export_record_xml function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_tools_export_handle_export_record_xml(
+     void )
+{
+	libcerror_error_t *error = NULL;
+	int result               = 0;
+
+	/* Test error cases
+	 */
+	result = export_handle_export_record_xml(
+	          NULL,
+	          NULL,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the export_handle_print_string function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_tools_export_handle_print_string(
+     void )
+{
+	libcerror_error_t *error = NULL;
+	int result               = 0;
+
+	/* Test error cases
+	 */
+	result = export_handle_print_string(
+	          NULL,
+	          NULL,
+	          0,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the export_handle_set_export_format function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_tools_export_handle_set_export_format(
+     void )
+{
+	libcerror_error_t *error = NULL;
+	int result               = 0;
+
+	/* Test error cases
+	 */
+	result = export_handle_set_export_format(
+	          NULL,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -3582,6 +4256,34 @@ int main(
 	EVTX_TEST_RUN(
 	 "export_handle_export_file_and_messages",
 	 evtx_test_tools_export_handle_export_file_and_messages );
+
+	EVTX_TEST_RUN(
+	 "export_handle_export_record_event_message_with_registry",
+	 evtx_test_tools_export_handle_export_record_event_message_with_registry );
+
+	EVTX_TEST_RUN(
+	 "export_handle_guid_string_copy_to_byte_stream",
+	 evtx_test_tools_export_handle_guid_string_copy_to_byte_stream );
+
+	EVTX_TEST_RUN(
+	 "export_handle_resource_file_get_template_definition",
+	 evtx_test_tools_export_handle_resource_file_get_template_definition );
+
+	EVTX_TEST_RUN(
+	 "export_handle_export_record_text",
+	 evtx_test_tools_export_handle_export_record_text );
+
+	EVTX_TEST_RUN(
+	 "export_handle_export_record_xml",
+	 evtx_test_tools_export_handle_export_record_xml );
+
+	EVTX_TEST_RUN(
+	 "export_handle_print_string",
+	 evtx_test_tools_export_handle_print_string );
+
+	EVTX_TEST_RUN(
+	 "export_handle_set_export_format",
+	 evtx_test_tools_export_handle_set_export_format );
 
 	return( EXIT_SUCCESS );
 

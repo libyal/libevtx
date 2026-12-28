@@ -347,6 +347,7 @@ evtx_test_tools_getopt_LDADD = \
 evtx_test_tools_info_handle_SOURCES = \
 	../evtxtools/evtxinput.c ../evtxtools/evtxinput.h \
 	../evtxtools/info_handle.c ../evtxtools/info_handle.h \
+	evtx_test_data.c evtx_test_data.h \
 	evtx_test_libcerror.h \
 	evtx_test_macros.h \
 	evtx_test_memory.c evtx_test_memory.h \
@@ -376,6 +377,7 @@ evtx_test_tools_message_handle_SOURCES = \
 	../evtxtools/resource_file.c ../evtxtools/resource_file.h \
 	../evtxtools/path_handle.c ../evtxtools/path_handle.h \
 	../evtxtools/registry_file.c ../evtxtools/registry_file.h \
+	evtx_test_data.c evtx_test_data.h \
 	evtx_test_libcerror.h \
 	evtx_test_macros.h \
 	evtx_test_memory.c evtx_test_memory.h \
@@ -463,6 +465,7 @@ evtx_test_tools_path_handle_LDADD = \
 
 evtx_test_tools_registry_file_SOURCES = \
 	../evtxtools/registry_file.c ../evtxtools/registry_file.h \
+	evtx_test_data.c evtx_test_data.h \
 	evtx_test_libcerror.h \
 	evtx_test_macros.h \
 	evtx_test_memory.c evtx_test_memory.h \
@@ -488,6 +491,7 @@ evtx_test_tools_registry_file_LDADD = \
 evtx_test_tools_resource_file_SOURCES = \
 	../evtxtools/message_string.c ../evtxtools/message_string.h \
 	../evtxtools/resource_file.c ../evtxtools/resource_file.h \
+	evtx_test_data.c evtx_test_data.h \
 	evtx_test_libcerror.h \
 	evtx_test_macros.h \
 	evtx_test_memory.c evtx_test_memory.h \
