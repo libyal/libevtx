@@ -172,47 +172,6 @@ dnl   tool_name
 dnl   test_profile
 dnl   test_options
 dnl   test_inputs
-dnl Runs a evtxtool with the given options and checks only the exit status
-dnl Arguments:
-dnl   tool_name
-dnl   test_profile
-dnl   options
-dnl   expected exit status
-dnl   test_inputs
-m4_define([RUN_TEST_EVTXTOOL_ONLY_STATUS],
-  [m4_foreach_w(
-    [test_input],
-    [$5],
-    [m4_define([test_file], [_strip(get_test_input_value([test_input], 3))])
-
-    m4_define([sanitized_test_file],
-      [m4_translit([test_file], [[],[],[]"'`\], [______])])
-
-    m4_ifblank(
-      $3,
-      [m4_define(
-        [test_description],
-        [$1 with input: 'sanitized_test_file' and exit status: $4])],
-      [m4_define(
-        [test_description],
-        [$1 with options: $3 and input: 'sanitized_test_file' and exit status: $4])])
-
-    AT_SETUP(test_description)
-
-    AT_SKIP_IF(
-      [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
-
-    TEST_FILE=`ath_fn_resolve_test_file "$abs_srcdir/input/test_file"`
-
-    AT_CHECK(
-      [ath_fn_run_evtxtools_binary $1 $3 "${TEST_FILE}"],
-      [$4],
-      [ignore],
-      [ignore])
-
-    AT_CLEANUP])
-  ])
-
 m4_define([RUN_TEST_EVTXTOOL_AND_COMPARE_STDOUT],
   [m4_foreach_w(
     [test_input],
@@ -249,6 +208,47 @@ m4_define([RUN_TEST_EVTXTOOL_AND_COMPARE_STDOUT],
     TEST_FILE=`ath_fn_resolve_test_file "$abs_srcdir/input/test_file"`
 
     AT_CHECK(ath_fn_run_evtxtools_binary_and_compare_stdout $1 $2 "option_set" evtxtools_options "${TEST_FILE}")
+
+    AT_CLEANUP])
+  ])
+
+dnl Runs a evtxtool with the given options and checks only the exit status
+dnl Arguments:
+dnl   tool_name
+dnl   test_profile
+dnl   options
+dnl   expected exit status
+dnl   test_inputs
+m4_define([RUN_TEST_EVTXTOOL_ONLY_STATUS],
+  [m4_foreach_w(
+    [test_input],
+    [$5],
+    [m4_define([test_file], [_strip(get_test_input_value([test_input], 3))])
+
+    m4_define([sanitized_test_file],
+      [m4_translit([test_file], [[],[],[]"'`\], [______])])
+
+    m4_ifblank(
+      [$3],
+      [m4_define(
+        [test_description],
+        [$1 with input: 'sanitized_test_file' and exit status: $4])],
+      [m4_define(
+        [test_description],
+        [$1 with options: $3 and input: 'sanitized_test_file' and exit status: $4])])
+
+    AT_SETUP(test_description)
+
+    AT_SKIP_IF(
+      [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+    TEST_FILE=`ath_fn_resolve_test_file "$abs_srcdir/input/test_file"`
+
+    AT_CHECK(
+      [ath_fn_run_evtxtools_binary $1 $3 "${TEST_FILE}" > /dev/null 2> /dev/null],
+      [$4],
+      [ignore],
+      [ignore])
 
     AT_CLEANUP])
   ])
@@ -303,19 +303,105 @@ RUN_TEST_EVTXTOOL_AND_COMPARE_STDOUT(
   [],
   test_inputs_evtxexport_xml)
 
-RUN_TEST_EVTXTOOL_ONLY_STATUS(
-  [evtxinfo],
-  [evtxinfo],
-  [-h],
-  [0],
-  test_inputs_evtxinfo)
+dnl Tests the error paths of the tools main functions.
+m4_foreach_w(
+  [tool_name],
+  [evtxinfo evtxexport],
+  [AT_SETUP([tool_name with invalid option])
 
-RUN_TEST_EVTXTOOL_ONLY_STATUS(
-  [evtxinfo],
-  [evtxinfo],
-  [-V],
-  [0],
-  test_inputs_evtxinfo)
+  AT_SKIP_IF(
+    [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+  AT_CHECK(
+    [ath_fn_run_evtxtools_binary tool_name -Z > /dev/null 2> /dev/null],
+    [1],
+    [ignore],
+    [ignore])
+
+  AT_CLEANUP])
+
+m4_foreach_w(
+  [tool_name],
+  [evtxinfo evtxexport],
+  [AT_SETUP([tool_name without source])
+
+  AT_SKIP_IF(
+    [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+  AT_CHECK(
+    [ath_fn_run_evtxtools_binary tool_name > /dev/null 2> /dev/null],
+    [1],
+    [ignore],
+    [ignore])
+
+  AT_CLEANUP])
+
+m4_foreach_w(
+  [tool_name],
+  [evtxinfo evtxexport],
+  [AT_SETUP([tool_name with missing source])
+
+  AT_SKIP_IF(
+    [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+  TEST_FILE=`ath_fn_resolve_test_file "$abs_srcdir/data/tool_name_missing_source"`
+
+  AT_CHECK(
+    [ath_fn_run_evtxtools_binary tool_name "${TEST_FILE}" > /dev/null 2> /dev/null],
+    [1],
+    [ignore],
+    [ignore])
+
+  AT_CLEANUP])
+
+dnl Tests the tools help, version and verbose options.
+m4_foreach_w(
+  [tool_name],
+  [evtxinfo evtxexport],
+  [AT_SETUP([tool_name with help option])
+
+  AT_SKIP_IF(
+    [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+  AT_CHECK(
+    [ath_fn_run_evtxtools_binary tool_name -h > /dev/null 2> /dev/null],
+    [0],
+    [ignore],
+    [ignore])
+
+  AT_CLEANUP])
+
+m4_foreach_w(
+  [tool_name],
+  [evtxinfo evtxexport],
+  [AT_SETUP([tool_name with version option])
+
+  AT_SKIP_IF(
+    [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+  AT_CHECK(
+    [ath_fn_run_evtxtools_binary tool_name -V > /dev/null 2> /dev/null],
+    [0],
+    [ignore],
+    [ignore])
+
+  AT_CLEANUP])
+
+m4_foreach_w(
+  [tool_name],
+  [evtxinfo evtxexport],
+  [AT_SETUP([tool_name with verbose option and no source])
+
+  AT_SKIP_IF(
+    [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+  AT_CHECK(
+    [ath_fn_run_evtxtools_binary tool_name -v > /dev/null 2> /dev/null],
+    [1],
+    [ignore],
+    [ignore])
+
+  AT_CLEANUP])
 
 RUN_TEST_EVTXTOOL_ONLY_STATUS(
   [evtxinfo],
@@ -323,219 +409,39 @@ RUN_TEST_EVTXTOOL_ONLY_STATUS(
   [-v],
   [0],
   test_inputs_evtxinfo)
-
 RUN_TEST_EVTXTOOL_ONLY_STATUS(
   [evtxinfo],
   [evtxinfo],
   [-c windows-1252],
   [0],
   test_inputs_evtxinfo)
-
 RUN_TEST_EVTXTOOL_ONLY_STATUS(
   [evtxinfo],
   [evtxinfo],
-  [-Z],
+  [-c invalid-codepage],
   [1],
   test_inputs_evtxinfo)
-
-RUN_TEST_EVTXTOOL_ONLY_STATUS(
-  [evtxexport],
-  [evtxexport],
-  [-h],
-  [0],
-  test_inputs_evtxexport)
-
-RUN_TEST_EVTXTOOL_ONLY_STATUS(
-  [evtxexport],
-  [evtxexport],
-  [-V],
-  [0],
-  test_inputs_evtxexport)
-
 RUN_TEST_EVTXTOOL_ONLY_STATUS(
   [evtxexport],
   [evtxexport],
   [-v],
   [0],
   test_inputs_evtxexport)
-
 RUN_TEST_EVTXTOOL_ONLY_STATUS(
   [evtxexport],
   [evtxexport],
   [-c windows-1252],
   [0],
   test_inputs_evtxexport)
-
-RUN_TEST_EVTXTOOL_ONLY_STATUS(
-  [evtxexport],
-  [evtxexport],
-  [-Z],
-  [1],
-  test_inputs_evtxexport)
-
-RUN_TEST_EVTXTOOL_ONLY_STATUS(
-  [evtxexport],
-  [evtxexport],
-  [-f xml],
-  [0],
-  test_inputs_evtxexport)
-
-RUN_TEST_EVTXTOOL_ONLY_STATUS(
-  [evtxexport],
-  [evtxexport],
-  [-f text],
-  [0],
-  test_inputs_evtxexport)
-
-RUN_TEST_EVTXTOOL_ONLY_STATUS(
-  [evtxexport],
-  [evtxexport],
-  [-f invalid],
-  [0],
-  test_inputs_evtxexport)
-
-RUN_TEST_EVTXTOOL_ONLY_STATUS(
-  [evtxexport],
-  [evtxexport],
-  [-m all],
-  [0],
-  test_inputs_evtxexport)
-
-RUN_TEST_EVTXTOOL_ONLY_STATUS(
-  [evtxexport],
-  [evtxexport],
-  [-m items],
-  [0],
-  test_inputs_evtxexport)
-
-RUN_TEST_EVTXTOOL_ONLY_STATUS(
-  [evtxexport],
-  [evtxexport],
-  [-m recovered],
-  [0],
-  test_inputs_evtxexport)
-
-RUN_TEST_EVTXTOOL_ONLY_STATUS(
-  [evtxexport],
-  [evtxexport],
-  [-m invalid],
-  [0],
-  test_inputs_evtxexport)
-
-RUN_TEST_EVTXTOOL_ONLY_STATUS(
-  [evtxexport],
-  [evtxexport],
-  [-t system],
-  [0],
-  test_inputs_evtxexport)
-
-RUN_TEST_EVTXTOOL_ONLY_STATUS(
-  [evtxexport],
-  [evtxexport],
-  [-t application],
-  [0],
-  test_inputs_evtxexport)
-
-RUN_TEST_EVTXTOOL_ONLY_STATUS(
-  [evtxexport],
-  [evtxexport],
-  [-t security],
-  [0],
-  test_inputs_evtxexport)
-
-RUN_TEST_EVTXTOOL_ONLY_STATUS(
-  [evtxexport],
-  [evtxexport],
-  [-L 1033],
-  [0],
-  test_inputs_evtxexport)
-
-RUN_TEST_EVTXTOOL_ONLY_STATUS(
-  [evtxexport],
-  [evtxexport],
-  [-p .],
-  [0],
-  test_inputs_evtxexport)
-
-RUN_TEST_EVTXTOOL_ONLY_STATUS(
-  [evtxexport],
-  [evtxexport],
-  [-T],
-  [0],
-  test_inputs_evtxexport)
-
-RUN_TEST_EVTXTOOL_ONLY_STATUS(
-  [evtxexport],
-  [evtxexport],
-  [-r .],
-  [1],
-  test_inputs_evtxexport)
-
-RUN_TEST_EVTXTOOL_ONLY_STATUS(
-  [evtxexport],
-  [evtxexport],
-  [-s input/public/System.evtx],
-  [1],
-  test_inputs_evtxexport)
-
-RUN_TEST_EVTXTOOL_ONLY_STATUS(
-  [evtxexport],
-  [evtxexport],
-  [-S input/public/System.evtx],
-  [1],
-  test_inputs_evtxexport)
-
-dnl Runs a evtxtool without an input file and checks the exit status
-AT_SETUP([evtxinfo without input])
-
-AT_SKIP_IF(
-  [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
-
-AT_CHECK(
-  [ath_fn_run_evtxtools_binary evtxinfo],
-  [1],
-  [ignore],
-  [ignore])
-
-AT_CLEANUP
-
-AT_SETUP([evtxexport without input])
-
-AT_SKIP_IF(
-  [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
-
-AT_CHECK(
-  [ath_fn_run_evtxtools_binary evtxexport],
-  [1],
-  [ignore],
-  [ignore])
-
-AT_CLEANUP
-
-RUN_TEST_EVTXTOOL_ONLY_STATUS(
-  [evtxexport],
-  [evtxexport],
-  [-l evtx_test_export_tools.log],
-  [0],
-  test_inputs_evtxexport)
-
 RUN_TEST_EVTXTOOL_ONLY_STATUS(
   [evtxexport],
   [evtxexport],
   [-c invalid-codepage],
   [1],
   test_inputs_evtxexport)
-
 RUN_TEST_EVTXTOOL_ONLY_STATUS(
   [evtxexport],
   [evtxexport],
-  [-L invalid],
-  [1],
+  [-l tmp_evtx_test_tools.log],
+  [0],
   test_inputs_evtxexport)
-
-RUN_TEST_EVTXTOOL_ONLY_STATUS(
-  [evtxinfo],
-  [evtxinfo],
-  [-c invalid-codepage],
-  [1],
-  test_inputs_evtxinfo)

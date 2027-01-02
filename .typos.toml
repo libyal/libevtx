@@ -1,0 +1,26 @@
+[files]
+extend-exclude = [
+    "po/Makevars.in",
+    "tests/data/*"
+]
+
+[default]
+binary = false
+check-filename = true
+check-file = true
+unicode = true
+locale = "en-us"
+extend-ignore-re = [
+    # Ignore code blocks between `/* typos:disable */` and `/* typos:enable */`
+    "(?s)/\\*\\s*typos:disable\\s*\\*/.*?/\\*\\s*typos:enable\\s*\\*/",
+
+    # Ignore ".Fo"
+    "(\\.Fo)\\b",
+
+    # Ignore ".Nd"
+    "(\\.Nd)\\b",
+]
+
+[default.extend-words]
+CNA = "CNA"
+Mitre = "Mitre"

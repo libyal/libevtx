@@ -1,7 +1,7 @@
 /*
  * Library notification functions test program
  *
- * Copyright (C) 2011-2026, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2011-2027, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -23,10 +23,25 @@
 #include <file_stream.h>
 #include <types.h>
 
+#if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ )
+#if !defined( __USE_GNU )
+#define __USE_GNU
+#define EVTX_TEST_DEFINITION_GNU
+#endif
+
+#include <dlfcn.h>
+
+#if defined( EVTX_TEST_DEFINITION_GNU )
+#undef __USE_GNU
+#undef EVTX_TEST_DEFINITION_GNU
+#endif
+#endif /* defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) */
+
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
 #include <stdlib.h>
 #endif
 
+#include "evtx_test_function_hooks.h"
 #include "evtx_test_libcerror.h"
 #include "evtx_test_libevtx.h"
 #include "evtx_test_macros.h"
@@ -70,14 +85,69 @@ int evtx_test_notify_set_stream(
 	 "error",
 	 error );
 
+#if defined( HAVE_EVTX_TEST_FUNCTION_HOOKS )
+
 	/* Test error cases
 	 */
-/* TODO test libcnotify_stream_set failure
- */
+	result = libevtx_notify_stream_open(
+	          "notify_stream.log",
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	evtx_test_fclose_attempts_before_fail = 0;
+
+	result = libevtx_notify_set_stream(
+	          NULL,
+	          &error );
+
+	if( evtx_test_fclose_attempts_before_fail != -1 )
+	{
+		evtx_test_fclose_attempts_before_fail = -1;
+	}
+	else
+	{
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		EVTX_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Close the stream left open by the failed close attempt
+	 */
+	result = libevtx_notify_stream_close(
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#endif /* defined( HAVE_EVTX_TEST_FUNCTION_HOOKS ) */
 
 	return( 1 );
 
 on_error:
+#if defined( HAVE_EVTX_TEST_FUNCTION_HOOKS )
+	evtx_test_fclose_attempts_before_fail = -1;
+#endif
 	if( error != NULL )
 	{
 		libcerror_error_free(
@@ -176,14 +246,68 @@ int evtx_test_notify_stream_close(
 	 "error",
 	 error );
 
+#if defined( HAVE_EVTX_TEST_FUNCTION_HOOKS )
+
 	/* Test error cases
 	 */
-/* TODO test libcnotify_stream_close failure
- */
+	result = libevtx_notify_stream_open(
+	          "notify_stream.log",
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	evtx_test_fclose_attempts_before_fail = 0;
+
+	result = libevtx_notify_stream_close(
+	          &error );
+
+	if( evtx_test_fclose_attempts_before_fail != -1 )
+	{
+		evtx_test_fclose_attempts_before_fail = -1;
+	}
+	else
+	{
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		EVTX_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Close the stream left open by the failed close attempt
+	 */
+	result = libevtx_notify_stream_close(
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#endif /* defined( HAVE_EVTX_TEST_FUNCTION_HOOKS ) */
 
 	return( 1 );
 
 on_error:
+#if defined( HAVE_EVTX_TEST_FUNCTION_HOOKS )
+	evtx_test_fclose_attempts_before_fail = -1;
+#endif
 	if( error != NULL )
 	{
 		libcerror_error_free(
@@ -209,23 +333,22 @@ int main(
 
 	EVTX_TEST_RUN(
 	 "libevtx_notify_set_verbose",
-	 evtx_test_notify_set_verbose )
+	 evtx_test_notify_set_verbose );
 
 	EVTX_TEST_RUN(
 	 "libevtx_notify_set_stream",
-	 evtx_test_notify_set_stream )
+	 evtx_test_notify_set_stream );
 
 	EVTX_TEST_RUN(
 	 "libevtx_notify_stream_open",
-	 evtx_test_notify_stream_open )
+	 evtx_test_notify_stream_open );
 
 	EVTX_TEST_RUN(
 	 "libevtx_notify_stream_close",
-	 evtx_test_notify_stream_close )
+	 evtx_test_notify_stream_close );
 
 	return( EXIT_SUCCESS );
 
 on_error:
 	return( EXIT_FAILURE );
 }
-

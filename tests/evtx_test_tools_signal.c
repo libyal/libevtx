@@ -1,7 +1,7 @@
 /*
  * Tools signal functions test program
  *
- * Copyright (C) 2011-2026, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2011-2027, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -27,6 +27,7 @@
 #include <stdlib.h>
 #endif
 
+#include "evtx_test_function_hooks.h"
 #include "evtx_test_libcerror.h"
 #include "evtx_test_macros.h"
 #include "evtx_test_unused.h"
@@ -124,6 +125,36 @@ int evtx_test_tools_signal_attach(
 	libcerror_error_free(
 	 &error );
 
+#if !defined( WINAPI ) && defined( HAVE_EVTX_TEST_FUNCTION_HOOKS )
+
+	/* Test evtxtools_signal_attach with signal failing
+	 */
+	evtx_test_signal_attempts_before_fail = 0;
+
+	result = evtxtools_signal_attach(
+	          evtx_test_tools_signal_handler_function,
+	          &error );
+
+	if( evtx_test_signal_attempts_before_fail != -1 )
+	{
+		evtx_test_signal_attempts_before_fail = -1;
+	}
+	else
+	{
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		EVTX_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* !defined( WINAPI ) && defined( HAVE_EVTX_TEST_FUNCTION_HOOKS ) */
+
 	return( 1 );
 
 on_error:
@@ -146,6 +177,19 @@ int evtx_test_tools_signal_detach(
 
 	/* Test regular cases
 	 */
+	result = evtxtools_signal_attach(
+	          evtx_test_tools_signal_handler_function,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	result = evtxtools_signal_detach(
 	          &error );
 
@@ -157,6 +201,48 @@ int evtx_test_tools_signal_detach(
 	EVTX_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
+
+#if !defined( WINAPI ) && defined( HAVE_EVTX_TEST_FUNCTION_HOOKS )
+
+	/* Test evtxtools_signal_detach with signal failing
+	 */
+	evtx_test_signal_attempts_before_fail = 0;
+
+	result = evtxtools_signal_detach(
+	          &error );
+
+	if( evtx_test_signal_attempts_before_fail != -1 )
+	{
+		evtx_test_signal_attempts_before_fail = -1;
+	}
+	else
+	{
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		EVTX_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Restore the default signal handler
+	 */
+	result = evtxtools_signal_detach(
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* !defined( WINAPI ) && defined( HAVE_EVTX_TEST_FUNCTION_HOOKS ) */
 
 	return( 1 );
 
@@ -188,7 +274,7 @@ int main(
 
 	EVTX_TEST_RUN(
 	 "evtxtools_signal_handler",
-	 evtx_test_tools_signal_handler )
+	 evtx_test_tools_signal_handler );
 
 #if defined( _MSC_VER )
 
@@ -201,15 +287,14 @@ int main(
 
 	EVTX_TEST_RUN(
 	 "evtxtools_signal_attach",
-	 evtx_test_tools_signal_attach )
+	 evtx_test_tools_signal_attach );
 
 	EVTX_TEST_RUN(
 	 "evtxtools_signal_detach",
-	 evtx_test_tools_signal_detach )
+	 evtx_test_tools_signal_detach );
 
 	return( EXIT_SUCCESS );
 
 on_error:
 	return( EXIT_FAILURE );
 }
-

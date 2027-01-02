@@ -1,7 +1,7 @@
 /*
  * Message handle
  *
- * Copyright (C) 2011-2026, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2011-2027, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -1859,13 +1859,21 @@ int message_handle_get_value_by_event_source(
 	}
 	if( result != 0 )
 	{
+#if defined( HAVE_WIDE_SYSTEM_CHARACTER )
+		result = libregf_key_get_value_by_utf16_name(
+		          key,
+		          (uint16_t *) value_name,
+		          value_name_length,
+		          &value,
+		          error );
+#else
 		result = libregf_key_get_value_by_utf8_name(
 		          key,
 		          (uint8_t *) value_name,
 		          value_name_length,
 		          &value,
 		          error );
-
+#endif
 		if( result == -1 )
 		{
 			libcerror_error_set(
@@ -2101,13 +2109,21 @@ int message_handle_get_value_by_provider_identifier(
 	}
 	if( result != 0 )
 	{
+#if defined( HAVE_WIDE_SYSTEM_CHARACTER )
+		result = libregf_key_get_value_by_utf16_name(
+		          key,
+		          (uint16_t *) value_name,
+		          value_name_length,
+		          &value,
+		          error );
+#else
 		result = libregf_key_get_value_by_utf8_name(
 		          key,
 		          (uint8_t *) value_name,
 		          value_name_length,
 		          &value,
 		          error );
-
+#endif
 		if( result == -1 )
 		{
 			libcerror_error_set(

@@ -347,7 +347,7 @@ See section: <<token_types,Token types>>
 
 An element (BinXMLElement) can either be 'empty' or a 'filled'.
 
-BinXMLEmpyElement:
+BinXMLEmptyElement:
 
 * element start
 * close empty element token
@@ -580,7 +580,7 @@ consists of:
 |===
 | Offset | Size | Value | Description
 | 0 | 1 | 0x0e | Optional substitution token +
-Should be: BinXmlTokenOptionallSubstitution +
+Should be: BinXmlTokenOptionalSubstitution +
 See section: <<token_types,Token types>>
 | 1 | 2 | | Substitution identifier +
 Identifier of the value in the template instance data, where 0 represents the first value

@@ -198,6 +198,7 @@ evtx_test_io_handle_LDADD = \
 	@LIBCERROR_LIBADD@
 
 evtx_test_notify_SOURCES = \
+	evtx_test_function_hooks.c evtx_test_function_hooks.h \
 	evtx_test_libcerror.h \
 	evtx_test_libevtx.h \
 	evtx_test_macros.h \
@@ -437,6 +438,7 @@ evtx_test_tools_message_string_LDADD = \
 
 evtx_test_tools_output_SOURCES = \
 	../evtxtools/evtxtools_output.c ../evtxtools/evtxtools_output.h \
+	evtx_test_function_hooks.c evtx_test_function_hooks.h \
 	evtx_test_libcerror.h \
 	evtx_test_macros.h \
 	evtx_test_tools_output.c \
@@ -521,6 +523,7 @@ evtx_test_tools_resource_file_LDADD = \
 
 evtx_test_tools_signal_SOURCES = \
 	../evtxtools/evtxtools_signal.c ../evtxtools/evtxtools_signal.h \
+	evtx_test_function_hooks.c evtx_test_function_hooks.h \
 	evtx_test_libcerror.h \
 	evtx_test_macros.h \
 	evtx_test_tools_signal.c \

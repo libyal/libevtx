@@ -1,7 +1,7 @@
 /*
  * Common output functions for the evtxtools
  *
- * Copyright (C) 2011-2026, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2011-2027, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -27,13 +27,17 @@
 #include "evtxtools_i18n.h"
 #include "evtxtools_libbfio.h"
 #include "evtxtools_libcerror.h"
-#include "evtxtools_libclocale.h"
 #include "evtxtools_libevtx.h"
+#include "evtxtools_libexe.h"
+#include "evtxtools_libfcache.h"
 #include "evtxtools_libfdatetime.h"
 #include "evtxtools_libfguid.h"
 #include "evtxtools_libfvalue.h"
+#include "evtxtools_libfwevt.h"
 #include "evtxtools_libfwnt.h"
+#include "evtxtools_libregf.h"
 #include "evtxtools_libuna.h"
+#include "evtxtools_libwrc.h"
 #include "evtxtools_output.h"
 
 /* Initializes output settings
@@ -44,6 +48,10 @@ int evtxtools_output_initialize(
      libcerror_error_t **error )
 {
 	static char *function = "evtxtools_output_initialize";
+
+#if !defined( __BORLANDC__ )
+	size_t buffer_size    = 0;
+#endif
 
 	if( ( stdio_mode != _IOFBF )
 	 && ( stdio_mode != _IOLBF )
@@ -59,11 +67,15 @@ int evtxtools_output_initialize(
 		return( -1 );
 	}
 #if !defined( __BORLANDC__ )
+	if( stdio_mode != _IONBF )
+	{
+		buffer_size = BUFSIZ;
+	}
 	if( setvbuf(
 	     stdout,
 	     NULL,
 	     stdio_mode,
-	     0 ) != 0 )
+	     buffer_size ) != 0 )
 	{
 		libcerror_error_set(
 		 error,
@@ -78,7 +90,7 @@ int evtxtools_output_initialize(
 	     stderr,
 	     NULL,
 	     stdio_mode,
-	     0 ) != 0 )
+	     buffer_size ) != 0 )
 	{
 		libcerror_error_set(
 		 error,
@@ -105,7 +117,7 @@ void evtxtools_output_copyright_fprint(
 	}
 	fprintf(
 	 stream,
-	 _( "Copyright (C) 2011-2026, %s.\n" ),
+	 _( "Copyright (C) 2011-2027, %s.\n" ),
 	 _( "Joachim Metz" ) );
 
 	fprintf(
@@ -119,7 +131,7 @@ void evtxtools_output_copyright_fprint(
 	 PACKAGE_BUGREPORT );
 }
 
-/* Prints the (basic) version information
+/* Prints the version information
  */
 void evtxtools_output_version_fprint(
       FILE *stream,
@@ -171,8 +183,10 @@ void evtxtools_output_version_detailed_fprint(
 	 ", libbfio %s",
 	 LIBBFIO_VERSION_STRING );
 
-/* TODO libfcache, libfdata
- */
+	fprintf(
+	 stream,
+	 ", libfcache %s",
+	 LIBFCACHE_VERSION_STRING );
 
 	fprintf(
 	 stream,
@@ -191,11 +205,30 @@ void evtxtools_output_version_detailed_fprint(
 
 	fprintf(
 	 stream,
+	 ", libfwevt %s",
+	 LIBFWEVT_VERSION_STRING );
+
+	fprintf(
+	 stream,
 	 ", libfwnt %s",
 	 LIBFWNT_VERSION_STRING );
 
 	fprintf(
 	 stream,
+	 ", libexe %s",
+	 LIBEXE_VERSION_STRING );
+
+	fprintf(
+	 stream,
+	 ", libregf %s",
+	 LIBREGF_VERSION_STRING );
+
+	fprintf(
+	 stream,
+	 ", libwrc %s",
+	 LIBWRC_VERSION_STRING );
+
+	fprintf(
+	 stream,
 	 ")\n\n" );
 }
-

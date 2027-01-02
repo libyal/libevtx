@@ -196,6 +196,10 @@
 				>
 			</File>
 			<File
+				RelativePath="..\..\tests\evtx_test_data.c"
+				>
+			</File>
+			<File
 				RelativePath="..\..\tests\evtx_test_memory.c"
 				>
 			</File>
@@ -227,6 +231,10 @@
 			</File>
 			<File
 				RelativePath="..\..\evtxtools\resource_file.h"
+				>
+			</File>
+			<File
+				RelativePath="..\..\tests\evtx_test_data.h"
 				>
 			</File>
 			<File
